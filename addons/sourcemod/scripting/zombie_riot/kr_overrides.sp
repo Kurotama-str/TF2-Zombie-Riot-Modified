@@ -99,11 +99,15 @@ void KROverrides_Ripper(const char[] npc, float &size)
 
 bool KROverrides_DwellerBig(int client, int weapon)
 {
-	return (GetClientButtons(client) & IN_DUCK) && RoundFloat(Attributes_Get(weapon, Attrib_PapNumber, 0.0)) >= KR_BigMinPap;
+	bool crouch = (GetClientButtons(client) & IN_DUCK) != 0;
+	int pap = RoundFloat(Attributes_Get(weapon, Attrib_PapNumber, 0.0));
+	LogMessage("[KR] %N dweller summon: crouch=%d pap=%d min_pap=%d", client, crouch, pap, KR_BigMinPap);
+	return crouch && pap >= KR_BigMinPap;
 }
 
 void KROverrides_DwellerBigApply(int entity, int client)
 {
+	LogMessage("[KR] %N used dweller alt summon", client);
 	int maxhealth = RoundToNearest(float(SDKCall_GetMaxHealth(client)) * KR_BigHealth);
 	SetEntProp(entity, Prop_Data, "m_iHealth", maxhealth);
 	SetEntProp(entity, Prop_Data, "m_iMaxHealth", maxhealth);
