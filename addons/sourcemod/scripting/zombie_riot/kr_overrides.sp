@@ -51,6 +51,9 @@ void KROverrides_Load()
 	}
 
 	delete kv;
+
+	if(KR_SupplyPersonal != 3 || KR_SupplyGlobal != 9 || KR_RipperSize != 1.0 || KR_RipperNpcSize.Size > 0)
+		LogMessage("[KR] overrides loaded: supply_personal=%d supply_global=%d ripper_size=%.2f ripper_npcs=%d", KR_SupplyPersonal, KR_SupplyGlobal, KR_RipperSize, KR_RipperNpcSize.Size);
 }
 
 int KROverrides_SupplyPersonal()
