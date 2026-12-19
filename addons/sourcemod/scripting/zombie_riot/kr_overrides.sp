@@ -16,7 +16,7 @@ void KROverrides_Load()
 	KR_RipperNpcSize = new StringMap();
 
 	char buffer[PLATFORM_MAX_PATH];
-	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, "kr_overrides");
+	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, "zr_overrides");
 	if(!FileExists(buffer))
 		return;
 
