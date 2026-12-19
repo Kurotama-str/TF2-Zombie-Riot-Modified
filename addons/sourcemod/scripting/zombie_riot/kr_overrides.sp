@@ -100,7 +100,7 @@ void KROverrides_Ripper(const char[] npc, float &size)
 bool KROverrides_DwellerBig(int client, int weapon)
 {
 	bool crouch = (GetClientButtons(client) & IN_DUCK) != 0;
-	int pap = RoundFloat(Attributes_Get(weapon, Attrib_PapNumber, 0.0));
+	int pap = Store_HasIndexItem(client, StoreWeapon[weapon]) - 1;
 	LogMessage("[KR] %N dweller summon: crouch=%d pap=%d min_pap=%d", client, crouch, pap, KR_BigMinPap);
 	return crouch && pap >= KR_BigMinPap;
 }
