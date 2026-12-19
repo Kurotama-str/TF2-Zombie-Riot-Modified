@@ -303,7 +303,8 @@ public void Weapon_SeaRangePapFull_M2(int client, int weapon, bool crit, int slo
 	GetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", pos1);
 	GetEntPropVector(client, Prop_Data, "m_angRotation", ang);
 	
-	int SpawnMaxEnemies = 3;
+	bool big = KROverrides_DwellerBig(client, weapon);
+	int SpawnMaxEnemies = big ? 1 : 3;
 	if(LastMann)
 	{
 		Ability_Apply_Cooldown(client, slot, 45.0);
@@ -318,6 +319,8 @@ public void Weapon_SeaRangePapFull_M2(int client, int weapon, bool crit, int slo
 			SetEntProp(entity, Prop_Data, "m_iHealth", maxhealth);
 			SetEntProp(entity, Prop_Data, "m_iMaxHealth", maxhealth);
 			fl_Extra_Damage[entity] = Attributes_Get(weapon, 2, 1.0);
+			if(big)
+				KROverrides_DwellerBigApply(entity, client);
 			CreateTimer(Arena_Mode() ? 35.0 : 95.0, Dweller_KillNPC, EntIndexToEntRef(entity), TIMER_FLAG_NO_MAPCHANGE);
 			i_NpcOverrideAttacker[entity] = EntIndexToEntRef(client);
 			b_ShowNpcHealthbar[entity] = true;
