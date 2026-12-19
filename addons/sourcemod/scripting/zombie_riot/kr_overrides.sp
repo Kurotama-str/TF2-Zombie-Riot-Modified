@@ -8,6 +8,14 @@ static StringMap KR_RipperNpcSize;
 
 void KROverrides_Load()
 {
+	static bool registered;
+	if(!registered)
+	{
+		registered = true;
+		RegAdminCmd("zr_reloadoverrides", KROverrides_ReloadCmd, ADMFLAG_ROOT, "Reload zr_overrides.cfg");
+		RegAdminCmd("zr_setoverride", KROverrides_SetCmd, ADMFLAG_ROOT, "zr_setoverride <supply_personal|supply_global|ripper_size> <value> | ripper_npc <npc> <value>");
+	}
+
 	KR_SupplyPersonal = 3;
 	KR_SupplyGlobal = 9;
 	KR_RipperSize = 1.0;
@@ -51,9 +59,6 @@ void KROverrides_Load()
 	}
 
 	delete kv;
-
-	if(KR_SupplyPersonal != 3 || KR_SupplyGlobal != 9 || KR_RipperSize != 1.0 || KR_RipperNpcSize.Size > 0)
-		LogMessage("[KR] overrides loaded: supply_personal=%d supply_global=%d ripper_size=%.2f ripper_npcs=%d", KR_SupplyPersonal, KR_SupplyGlobal, KR_RipperSize, KR_RipperNpcSize.Size);
 }
 
 int KROverrides_SupplyPersonal()
@@ -73,4 +78,47 @@ void KROverrides_Ripper(const char[] npc, float &size)
 	float multi;
 	if(KR_RipperNpcSize && KR_RipperNpcSize.GetValue(npc, multi))
 		size *= multi;
+}
+
+static Action KROverrides_ReloadCmd(int client, int args)
+{
+	KROverrides_Load();
+	ReplyToCommand(client, "[KR] overrides reloaded");
+	return Plugin_Handled;
+}
+
+static Action KROverrides_SetCmd(int client, int args)
+{
+	char key[64], value[64];
+	GetCmdArg(1, key, sizeof(key));
+
+	if(StrEqual(key, "ripper_npc") && args == 3)
+	{
+		GetCmdArg(2, key, sizeof(key));
+		GetCmdArg(3, value, sizeof(value));
+		KR_RipperNpcSize.SetValue(key, StringToFloat(value));
+	}
+	else if(args == 2)
+	{
+		GetCmdArg(2, value, sizeof(value));
+		if(StrEqual(key, "supply_personal"))
+			KR_SupplyPersonal = StringToInt(value);
+		else if(StrEqual(key, "supply_global"))
+			KR_SupplyGlobal = StringToInt(value);
+		else if(StrEqual(key, "ripper_size"))
+			KR_RipperSize = StringToFloat(value);
+		else
+		{
+			ReplyToCommand(client, "[KR] unknown override '%s'", key);
+			return Plugin_Handled;
+		}
+	}
+	else
+	{
+		ReplyToCommand(client, "[KR] usage: zr_setoverride <supply_personal|supply_global|ripper_size> <value> | ripper_npc <npc> <value>");
+		return Plugin_Handled;
+	}
+
+	ReplyToCommand(client, "[KR] override set");
+	return Plugin_Handled;
 }
