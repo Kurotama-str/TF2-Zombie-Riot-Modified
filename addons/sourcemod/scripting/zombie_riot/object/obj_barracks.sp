@@ -1951,7 +1951,7 @@ static int GetSupplyLeft(int client)
 	int personal = ActiveCurrentNpcsBarracks(client);
 	personal -= Rogue_Barracks_BonusSupply();
 	personal -= ObjectSupply_CountBuildings();
-	return 3 - personal;
+	return KROverrides_SupplyPersonal() - personal;
 }
 
 //void AddItemToTrainingList(char item, )
@@ -2249,7 +2249,7 @@ int GetGlobalSupplyLeft()
 	int CurrentAlive = ActiveCurrentNpcsBarracksTotal();
 	CurrentAlive -= Rogue_Barracks_BonusSupply() * 2;
 	CurrentAlive -= ObjectSupply_CountBuildings();
-	return 9 - CurrentAlive;
+	return KROverrides_SupplyGlobal() - CurrentAlive;
 }
 
 void BarracksUnitAttack_NPCTakeDamagePost(int victim, int attacker, float damage, int damagetype)

@@ -915,7 +915,7 @@ public void Weapon_Dimension_Summon_Aperture_PAP(int client, int weapon, bool &r
 
 void Dimension_Summon_Npc(int client, char[] NpcName, int weapon, float HealthMulti, float DamageMulti, char[] ParticleEffect, float Size)
 {
-	
+	KROverrides_Ripper(NpcName, Size);
 	if(weapon >= MaxClients)
 	{
 		if(how_many_times_swinged[client] >= Max_Dimension_Charge[client])
