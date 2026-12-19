@@ -5,6 +5,8 @@ static int KR_SupplyPersonal = 3;
 static int KR_SupplyGlobal = 9;
 static float KR_RipperSize = 1.0;
 static StringMap KR_RipperNpcSize;
+static float KR_UnitSize = 1.0;
+static StringMap KR_UnitNpcSize;
 static float KR_BigScale = 3.0;
 static float KR_BigHealth = 2.5;
 static float KR_BigDamage = 1.5;
@@ -17,12 +19,13 @@ void KROverrides_Load()
 	{
 		registered = true;
 		RegAdminCmd("zr_reloadoverrides", KROverrides_ReloadCmd, ADMFLAG_ROOT, "Reload zr_overrides.cfg");
-		RegAdminCmd("zr_setoverride", KROverrides_SetCmd, ADMFLAG_ROOT, "zr_setoverride <supply_personal|supply_global|ripper_size> <value> | ripper_npc <npc> <value>");
+		RegAdminCmd("zr_setoverride", KROverrides_SetCmd, ADMFLAG_ROOT, "zr_setoverride <supply_personal|supply_global|ripper_size> <value> | ripper_npc|unit_npc <npc> <value>");
 	}
 
 	KR_SupplyPersonal = 3;
 	KR_SupplyGlobal = 9;
 	KR_RipperSize = 1.0;
+	KR_UnitSize = 1.0;
 	KR_BigScale = 3.0;
 	KR_BigHealth = 2.5;
 	KR_BigDamage = 1.5;
@@ -30,6 +33,8 @@ void KROverrides_Load()
 
 	delete KR_RipperNpcSize;
 	KR_RipperNpcSize = new StringMap();
+	delete KR_UnitNpcSize;
+	KR_UnitNpcSize = new StringMap();
 
 	char buffer[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, buffer, sizeof(buffer), CONFIG_CFG, "zr_overrides");
@@ -47,6 +52,20 @@ void KROverrides_Load()
 	{
 		KR_SupplyPersonal = kv.GetNum("supply_personal", KR_SupplyPersonal);
 		KR_SupplyGlobal = kv.GetNum("supply_global", KR_SupplyGlobal);
+		KR_UnitSize = kv.GetFloat("unit_size", KR_UnitSize);
+
+		if(kv.JumpToKey("unit_npcs") && kv.GotoFirstSubKey(false))
+		{
+			char unit[64];
+			do
+			{
+				kv.GetSectionName(unit, sizeof(unit));
+				KR_UnitNpcSize.SetValue(unit, kv.GetFloat(NULL_STRING, 1.0));
+			}
+			while(kv.GotoNextKey(false));
+		}
+		kv.Rewind();
+		kv.JumpToKey("barracks");
 		kv.GoBack();
 	}
 
@@ -97,17 +116,30 @@ void KROverrides_Ripper(const char[] npc, float &size)
 		size *= multi;
 }
 
+void KROverrides_BarracksUnit(int entity)
+{
+	float multi = KR_UnitSize;
+
+	char npc[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], npc, sizeof(npc));
+
+	float npcMulti;
+	if(KR_UnitNpcSize && KR_UnitNpcSize.GetValue(npc, npcMulti))
+		multi *= npcMulti;
+
+	if(multi != 1.0)
+		SetEntPropFloat(entity, Prop_Send, "m_flModelScale", GetEntPropFloat(entity, Prop_Send, "m_flModelScale") * multi);
+}
+
 bool KROverrides_DwellerBig(int client, int weapon)
 {
 	bool crouch = (GetClientButtons(client) & IN_DUCK) != 0;
 	int pap = Store_HasIndexItem(client, StoreWeapon[weapon]) - 1;
-	LogMessage("[KR] %N dweller summon: crouch=%d pap=%d min_pap=%d", client, crouch, pap, KR_BigMinPap);
 	return crouch && pap >= KR_BigMinPap;
 }
 
 void KROverrides_DwellerBigApply(int entity, int client)
 {
-	LogMessage("[KR] %N used dweller alt summon", client);
 	int maxhealth = RoundToNearest(float(SDKCall_GetMaxHealth(client)) * KR_BigHealth);
 	SetEntProp(entity, Prop_Data, "m_iHealth", maxhealth);
 	SetEntProp(entity, Prop_Data, "m_iMaxHealth", maxhealth);
@@ -127,11 +159,12 @@ static Action KROverrides_SetCmd(int client, int args)
 	char key[64], value[64];
 	GetCmdArg(1, key, sizeof(key));
 
-	if(StrEqual(key, "ripper_npc") && args == 3)
+	if((StrEqual(key, "ripper_npc") || StrEqual(key, "unit_npc")) && args == 3)
 	{
+		StringMap map = StrEqual(key, "ripper_npc") ? KR_RipperNpcSize : KR_UnitNpcSize;
 		GetCmdArg(2, key, sizeof(key));
 		GetCmdArg(3, value, sizeof(value));
-		KR_RipperNpcSize.SetValue(key, StringToFloat(value));
+		map.SetValue(key, StringToFloat(value));
 	}
 	else if(args == 2)
 	{
@@ -142,6 +175,8 @@ static Action KROverrides_SetCmd(int client, int args)
 			KR_SupplyGlobal = StringToInt(value);
 		else if(StrEqual(key, "ripper_size"))
 			KR_RipperSize = StringToFloat(value);
+		else if(StrEqual(key, "unit_size"))
+			KR_UnitSize = StringToFloat(value);
 		else if(StrEqual(key, "dweller_big_scale"))
 			KR_BigScale = StringToFloat(value);
 		else if(StrEqual(key, "dweller_big_health"))
@@ -158,7 +193,7 @@ static Action KROverrides_SetCmd(int client, int args)
 	}
 	else
 	{
-		ReplyToCommand(client, "[KR] usage: zr_setoverride <supply_personal|supply_global|ripper_size|dweller_big_scale|dweller_big_health|dweller_big_damage|dweller_big_min_pap> <value> | ripper_npc <npc> <value>");
+		ReplyToCommand(client, "[KR] usage: zr_setoverride <supply_personal|supply_global|ripper_size|unit_size|dweller_big_scale|dweller_big_health|dweller_big_damage|dweller_big_min_pap> <value> | ripper_npc|unit_npc <npc> <value>");
 		return Plugin_Handled;
 	}
 
