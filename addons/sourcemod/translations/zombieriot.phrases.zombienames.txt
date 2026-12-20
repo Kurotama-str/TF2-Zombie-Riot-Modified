@@ -2611,6 +2611,58 @@
 		"it"		"Donnerkrieg"
 		"ko"		"배럭 도너크리그"
 	}
+	"Barracks Sea Runner"
+	{
+		"en"		"Sea Runner"
+	}
+	"Barracks Sea Bleeder"
+	{
+		"en"		"Sea Bleeder"
+	}
+	"Barracks Dweller Knight"
+	{
+		"en"		"Dweller Knight"
+	}
+	"Barracks Dweller Guardian"
+	{
+		"en"		"Dweller Guardian"
+	}
+	"Barracks Dweller Vanguard"
+	{
+		"en"		"Dweller Vanguard"
+	}
+	"Barracks Sea Beast"
+	{
+		"en"		"Sea Beast"
+	}
+	"Barracks Sea Archer"
+	{
+		"en"		"Sea Archer"
+	}
+	"Barracks Sea Crossbowman"
+	{
+		"en"		"Sea Crossbowman"
+	}
+	"Barracks Sea Caster"
+	{
+		"en"		"Sea Caster"
+	}
+	"Barracks Sea Spewer"
+	{
+		"en"		"Sea Spewer"
+	}
+	"Barracks Dweller Hybrid"
+	{
+		"en"		"Dweller Hybrid"
+	}
+	"Barracks Sea Chanter"
+	{
+		"en"		"Sea Chanter"
+	}
+	"Barracks Abyssal Beast"
+	{
+		"en"		"Abyssal Beast"
+	}
 	"Barracks Holy Knight"
 	{
 		"en"		"Holy Knight"
