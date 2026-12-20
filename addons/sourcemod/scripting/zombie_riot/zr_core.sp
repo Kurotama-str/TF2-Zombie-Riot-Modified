@@ -2601,6 +2601,10 @@ void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 						{
 							CPrintToChatAll("{blue}Expidonsa declares code Epsilon, use of experimental technology has been authorized, no more holding back.",client);
 						}
+						case Dweller_Claws:
+						{
+							CPrintToChatAll("{aqua}Part of the Sea chooses to lend you a hand to carry its will. Vanquish your foes to please the Abyss!",client);
+						}
 						default:
 						{
 							CPrintToChatAll("{red}A chanting of war can be heard from Alaxios army, they will not go down without a fight.",client);

@@ -2823,6 +2823,58 @@
 		"it"		"Iku Nagae ma umana. È semimobile e usa un cannone stazionario e resistente, il CANNONE DA INCUBO!!!"
 		"ko"		"나가에 이쿠의 인간 버전입니다. 공격 중에도 반쯤 이동이 가능하며, 고정형이고 저항력이 높은 나이트메어 캐논을 사용합니다."
 	}
+	"Barracks Sea Runner Desc"
+	{
+		"en"		"Cheap, fast melee unit. Quick to train, fragile."
+	}
+	"Barracks Sea Bleeder Desc"
+	{
+		"en"		"Fast-striking melee unit. Its hits cause bleeding."
+	}
+	"Barracks Dweller Knight Desc"
+	{
+		"en"		"Sturdy melee unit with a very fast attack rate."
+	}
+	"Barracks Dweller Guardian Desc"
+	{
+		"en"		"Heavy, slow-attacking melee unit. Gains armor when it kills."
+	}
+	"Barracks Dweller Vanguard Desc"
+	{
+		"en"		"Fast, heavy-hitting melee frontliner."
+	}
+	"Barracks Sea Beast Desc"
+	{
+		"en"		"Large, fast melee beast with hard hits. Its hits cause bleeding."
+	}
+	"Barracks Sea Archer Desc"
+	{
+		"en"		"Basic ranged unit firing arrows."
+	}
+	"Barracks Sea Crossbowman Desc"
+	{
+		"en"		"Ranged unit firing crossbow bolts at a steady rate."
+	}
+	"Barracks Sea Caster Desc"
+	{
+		"en"		"Ranged caster firing fast energy bolts."
+	}
+	"Barracks Sea Spewer Desc"
+	{
+		"en"		"Slow, short-range spitter hitting up to 3 targets. Inflicts Nervous Impairment."
+	}
+	"Barracks Dweller Hybrid Desc"
+	{
+		"en"		"Long-range archer hitting 2 targets with piercing arrows. Inflicts Nervous Impairment."
+	}
+	"Barracks Sea Chanter Desc"
+	{
+		"en"		"Support caster. Its aura damages nearby enemies and inflicts Nervous Impairment. Keeps its distance."
+	}
+	"Barracks Abyssal Beast Desc"
+	{
+		"en"		"Large beast with bleeding melee attacks and long-range arrows that inflict Nervous Impairment. Retreats when badly hurt, and revives after a delay if it falls."
+	}
 	"Barracks Holy Knight Desc"
 	{
 		"en"		"A human experiment. Less bulky but more deadly Champion with a ranged attack."
@@ -5902,6 +5954,12 @@
 	{
 		"en"		"Retain chaos with guln's army!"
 		"ko"		"굴른의 부대원들과 함께 혼돈을 격리하세요!"
+	}
+	"Dweller's Friendly Claws Desc"
+	{
+		"en"		"Part of the Sea lends you its claws..."
+		"ru"		"Часть Моря одалживает вам свои когти..."
+		"ko"		"바다의 일부가 당신에게 발톱을 빌려줍니다..."
 	}
 	
 	"Bob's Sexy Gun Desc"

@@ -253,11 +253,13 @@ enum
 #define SUMMONER_MODEL	"models/props_island/parts/guard_tower01.mdl"
 #define SUMMONER_MODEL_2	"models/props_manor/clocktower_01.mdl"
 #define SUMMONER_MODEL_3	"models/props_spytech/radio_tower001.mdl"
+#define SUMMONER_MODEL_4	"models/synth.mdl"
 void ObjectBarracks_MapStart()
 {
 	PrecacheModel(SUMMONER_MODEL);
 	PrecacheModel(SUMMONER_MODEL_2);
 	PrecacheModel(SUMMONER_MODEL_3);
+	PrecacheModel(SUMMONER_MODEL_4);
 
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Barracks");
@@ -309,7 +311,17 @@ methodmap ObjectBarracks < ObjectGeneric
 					SetEntityModel(npc.m_iWearable1, SUMMONER_MODEL_3);
 				}
 			}
-			else if(CivType[client] != Combine)
+			else if(CivType[client] == Dweller_Claws)
+			{
+				SetEntityModel(npc.index, SUMMONER_MODEL_4);
+				if(IsValidEntity(npc.m_iWearable1))
+				{
+					SetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale") * 0.75);
+					SetEntityModel(npc.m_iWearable1, SUMMONER_MODEL_4);
+				}
+				npc.SetPlaybackRate(1.0);
+			}
+			else
 			{
 				SetEntityModel(npc.index, SUMMONER_MODEL_2);
 				if(IsValidEntity(npc.m_iWearable1))
@@ -398,6 +410,7 @@ enum
 	Combine = 3,
 	Almina_Thorns = 4,
 	Almina_Thornless = 5,
+	Dweller_Claws = 6,
 	Civ_number_2
 }
 
@@ -768,14 +781,64 @@ static const int BarracksUpgrades[][] =
 	{ BUILDING_TROOP_CLASSES, 		10, 	10, 	0, 		5,		0, 			1,						0,											1,							0,									2,					ZR_BARRACKS_TROOP_CLASSES						},		// Construction Expert
 };					
 
-static const char CivName[][] =		
-{		
+static const char SummonerDwellerNPC[][] =
+{
+	"npc_barrack_dweller_searunner",
+	"npc_barrack_dweller_grunwald_longrange",
+
+	"npc_barrack_dweller_grunwald_archer",
+	"npc_barrack_dweller_seapiercer",
+
+	"npc_barrack_dweller_caster",
+	"npc_barrack_dweller_guard",
+
+	"npc_barrack_dweller_abyssspewer",
+	"npc_barrack_dweller_reefbreaker",
+
+	"npc_barrack_villager",
+	"npc_barrack_dweller_herald_super",
+
+	"npc_barrack_dweller_swarmcaller",
+	"npc_barrack_dweller_herald",
+
+	"npc_barrack_dweller_hybrid",
+	"npc_barrack_dweller_vanguard"
+};
+
+static int SummonerDweller[][] =
+{
+	// NPC Index, Wood, Food, Gold, Time, Level, Supply, Requirement
+	{ 0, 5, 20, 0, 5, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 30, 5, 0, 7, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 50, 10, 0, 8, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 10, 40, 0, 6, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 90, 30, 0, 9, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 20, 60, 0, 7, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 200, 50, 0, 10, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 50, 150, 0, 8, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 750, 750, 0, 25, 3, 1, ZR_BARRACKS_UPGRADES_ASSIANT_VILLAGER,0 },
+	{ 0, 1200, 1200, 60, 30, 4, 2, ZR_BARRACKS_UPGRADES_CASTLE,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 650, 200, 25, 12, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 200, 650, 25, 15, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 300, 100, 0, 10, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 100, 300, 0, 9, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES }
+};
+
+static const char CivName[][] =
+{
 	"Standard Barracks",
 	"Thorns Assitance",
 	"Blitzkrieg's Army",
 	"Guln's Companions",
 	"Almina and Expidonsan's",
 	"Almina and Expidonsan's",
+	"Dweller's Friendly Claws",
 };
 
 static void SetupNPCIndexes()
@@ -809,6 +872,11 @@ static void SetupNPCIndexes()
 	{
 		SummonerAlminaInComplete[i][NPCIndex] = NPC_GetByPlugin(SummonerAlminaIncompleteNPC[i]);
 	}
+
+	for(int i; i < sizeof(SummonerDweller); i++)
+	{
+		SummonerDweller[i][NPCIndex] = NPC_GetByPlugin(SummonerDwellerNPC[i]);
+	}
 }
 
 static int GetUnitCount(int civ)
@@ -829,7 +897,10 @@ static int GetUnitCount(int civ)
 			
 		case Alternative:
 			return sizeof(SummonerAlternative);
-		
+
+		case Dweller_Claws:
+			return sizeof(SummonerDweller);
+
 		default:
 			return sizeof(SummonerBase);
 	}
@@ -853,7 +924,10 @@ static int GetSData(int civ, int unit, int index)
 			
 		case Alternative:
 			return SummonerAlternative[unit][index];
-		
+
+		case Dweller_Claws:
+			return SummonerDweller[unit][index];
+
 		default:
 			return SummonerBase[unit][index];
 	}
@@ -924,7 +998,10 @@ public void Building_Summoner(int client, int entity)
 		
 	if(CivType[client] == Default)
 		CivType[client] = Store_HasNamedItem(client, "Guln's Companions") ? Combine : Default;
-		
+
+	if(CivType[client] == Default)
+		CivType[client] = Store_HasNamedItem(client, "Dweller's Friendly Claws") ? Dweller_Claws : Default;
+
 	i_PlayerToCustomBuilding[client] = EntIndexToEntRef(entity);
 	Building_Collect_Cooldown[entity][0] = 0.0;	
 }

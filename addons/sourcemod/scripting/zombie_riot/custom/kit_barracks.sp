@@ -154,6 +154,11 @@ public int WhatCiv(int client)
 	{
 		CivType[client] = Combine;
 	}
+	// Check Dwellers
+	else if (Store_HasNamedItem(client, "Dweller's Friendly Claws"))
+	{
+		CivType[client] = Dweller_Claws;
+	}
 	// Nothing equipped = Default
 	else
 	{

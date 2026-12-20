@@ -3112,6 +3112,12 @@
 		"ru"		"Компаньоны Гюльна"
 		"ko"		"굴른의 부대원들"
 	}
+	"Dweller's Friendly Claws"
+	{
+		"en"		"Dweller's Friendly Claws"
+		"ru"		"Дружественные Когти Морерождённых"
+		"ko"		"드웰러의 우호적인 발톱"
+	}
 	"Builder Gear"
 	{
 		"en"	   "Builder Gear"

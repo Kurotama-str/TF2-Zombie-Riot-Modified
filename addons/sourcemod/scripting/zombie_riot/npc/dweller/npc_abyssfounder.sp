@@ -629,7 +629,7 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 					resist = true;
 					
 				bool ignore = false;
-				bool Benifit = (SeaMelee_IsDweller(client));
+				bool Benifit = (SeaMelee_IsDweller(client) || (IsBarracks(client) && WhatCiv(client) == Dweller_Claws));
 				int Active_weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 				if(Active_weapon > 1)
 				{
@@ -766,6 +766,10 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 				NervousLastTouch[entity] = TheNavMesh.GetNavArea(pos, 5.0);
 				if(NervousLastTouch[entity] != NULL_AREA && NavList.FindValue(NervousLastTouch[entity]) != -1)
 				{
+					int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+					if(owner > 0 && owner <= MaxClients && IsBarracks(owner) && WhatCiv(owner) == Dweller_Claws)
+						continue;
+
 					SDKHooks_TakeDamage(entity, 0, 0, 6.0, DMG_BULLET, _, _, pos);
 					// 120 x 0.25 x 0.2
 
@@ -774,7 +778,6 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 
 					NervousTouching[entity] = NervousTouching[0];
 
-					int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
 					if(owner > 0 && owner <= MaxClients)
 					{
 						if(Attributes_GetOnPlayer(owner, Attrib_ObjTerrianAbsorb, false) > (GetURandomInt() % 100))

@@ -810,6 +810,20 @@ void NPC_ConfigSetup()
 
 	Barracks_Almina_Lighthouse_Guardian_Precache();
 	
+	Barracks_Dweller_SeaRunner_Precache();
+	Barracks_Dweller_SeaPiercer_Precache();
+	Barracks_Dweller_Guard_Precache();
+	Barracks_Dweller_Reefbreaker_Precache();
+	Barracks_Dweller_Vanguard_Precache();
+	Barracks_Dweller_Herald_Precache();
+	Barracks_Dweller_GrunwaldLongrange_Precache();
+	Barracks_Dweller_GrunwaldArcher_Precache();
+	Barracks_Dweller_Caster_Precache();
+	Barracks_Dweller_AbyssSpewer_Precache();
+	Barracks_Dweller_Hybrid_Precache();
+	Barracks_Dweller_Swarmcaller_Precache();
+	Barracks_Dweller_HeraldSuper_Precache();
+	
 	//Almina Last Hope
 	Barracks_Thorns();
 
@@ -2110,6 +2124,20 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/ally/almina_barracks/npc_barrack_headhunter.sp"
 #include "npc/ally/almina_barracks/npc_barrack_inquisitor.sp"
 #include "npc/ally/almina_barracks/npc_barrack_lighthouse_guardian.sp"
+
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_searunner.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_seapiercer.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_guard.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_reefbreaker.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_vanguard.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_herald.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_grunwald_longrange.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_grunwald_archer.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_caster.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_abyssspewer.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_hybrid.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_swarmcaller.sp"
+#include "npc/ally/dweller_barracks/npc_barrack_dweller_herald_super.sp"
 
 #include "npc/ally/npc_nearl_sword.sp"
 #include "npc/ally/npc_goliath_aircraft.sp"
