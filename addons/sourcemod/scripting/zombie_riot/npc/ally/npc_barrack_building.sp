@@ -2,6 +2,8 @@
 #pragma newdecls required
 
 #define TOWER_SIZE_BARRACKS "0.65"
+#define TOWER_DWELLER_MODEL "models/synth.mdl"
+#define TOWER_DWELLER_SCALE "0.4"
 
 static const char g_HurtSounds[][] = {
 	")physics/metal/metal_box_impact_bullet1.wav",
@@ -42,8 +44,9 @@ methodmap BarrackBuilding < BarrackBody
 	public BarrackBuilding(int client, float vecPos[3], float vecAng[3])
 	{
 		BarrackBuilding npc = view_as<BarrackBuilding>(BarrackBody(client, vecPos, vecAng, "3000", TOWER_MODEL, _, TOWER_SIZE_BARRACKS, 80.0,"models/pickups/pickup_powerup_resistance.mdl", .NpcTypeLogicdo = 1));
-		npc.m_iWearable1 = npc.EquipItemSeperate("models/props_manor/clocktower_01.mdl");
-		SetVariantString("0.1");
+		bool dweller = (client > 0 && client <= MaxClients && IsBarracks(client) && WhatCiv(client) == Dweller_Claws);
+		npc.m_iWearable1 = npc.EquipItemSeperate(dweller ? TOWER_DWELLER_MODEL : "models/props_manor/clocktower_01.mdl");
+		SetVariantString(dweller ? TOWER_DWELLER_SCALE : "0.1");
 		AcceptEntityInput(npc.m_iWearable1, "SetModelScale");
 		for (int i = 0; i < (sizeof(g_HurtSounds));		i++) { PrecacheSound(g_HurtSounds[i]);		}
 
@@ -136,7 +139,20 @@ public void BarrackBuilding_ClotThink(int iNPC)
 					EmitSoundToAll("weapons/bow_shoot.wav", npc.index, _, 70, _, 0.9, 100);
 
 					//npc.m_flDoingSpecial is damage, see above.
-					int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed,_,_, 40.0, GetClientOfUserId(npc.OwnerUserId));
+					bool dweller = (IsBarracks(client) && WhatCiv(client) == Dweller_Claws);
+					int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed, dweller ? "models/weapons/w_bugbait.mdl" : "",_, 40.0, GetClientOfUserId(npc.OwnerUserId));
+					if(dweller && arrow != -1)
+					{
+						if(IsValidEntity(f_ArrowTrailParticle[arrow]))
+							RemoveEntity(f_ArrowTrailParticle[arrow]);
+
+						SetEntityRenderColor(arrow, 100, 100, 255, 255);
+
+						WorldSpaceCenter(arrow, vecTarget);
+						f_ArrowTrailParticle[arrow] = ParticleEffectAt(vecTarget, "rockettrail_bubbles", 3.0);
+						SetParent(arrow, f_ArrowTrailParticle[arrow]);
+						f_ArrowTrailParticle[arrow] = EntIndexToEntRef(f_ArrowTrailParticle[arrow]);
+					}
 					npc.m_iOverlordComboAttack -= 1;
 
 					if(i_NormalBarracks_HexBarracksUpgrades[client] & ZR_BARRACKS_UPGRADES_CRENELLATIONS)
