@@ -2533,6 +2533,7 @@ void ParentDelayFrameForReasons(DataPack pack)
 	if(f3_CustomMinMaxBoundingBoxMinExtra[entity][2])	//wierd offset.
 		flPos[2] -= f3_CustomMinMaxBoundingBoxMinExtra[entity][2];
 	SDKCall_SetLocalOrigin(entity, flPos);	
+	flAng[1] += MountedYawOffsetReturn(entity);
 	SetEntPropVector(entity, Prop_Data, "m_angRotation", flAng);
 	SetParent(InfoTarget, entity, _, _, _);
 	i2_MountedInfoAndBuilding[0][client] = EntIndexToEntRef(InfoTarget);

@@ -31,6 +31,7 @@ static Function FuncCanBuild[MAXENTITIES];
 static int Building_Max_Health[MAXENTITIES]={0, ...};
 int i_MachineJustClickedOn[MAXPLAYERS];
 static float RotateByDefault[MAXENTITIES]={0.0, ...};
+static float MountedYawOffset[MAXENTITIES]={0.0, ...};
 int Building_BuildingBeingCarried[MAXENTITIES];
 float f_DamageTakenFloatObj[MAXENTITIES];
 int OwnerOfText[MAXENTITIES];
@@ -54,6 +55,14 @@ int i_NormalBarracks_HexBarracksUpgrades_2[MAXENTITIES];
 float RotateByDefaultReturn(int entity)
 {
 	return RotateByDefault[entity];
+}
+float MountedYawOffsetReturn(int entity)
+{
+	return MountedYawOffset[entity];
+}
+void SetMountedYawOffset(int entity, float Setfloat)
+{
+	MountedYawOffset[entity] = Setfloat;
 }
 void SetRotateByDefaultReturn(int entity, float Setfloat)
 {
@@ -172,6 +181,7 @@ methodmap ObjectGeneric < CClotBody
 		objstats.SetNextThink(GetGameTime());
 		SetEntityCollisionGroup(obj, 24);
 		RotateByDefault[obj] = 0.0;
+		MountedYawOffset[obj] = 0.0;
 		
 		for (int i = 0; i < ZR_MAX_BUILDINGS; i++)
 		{

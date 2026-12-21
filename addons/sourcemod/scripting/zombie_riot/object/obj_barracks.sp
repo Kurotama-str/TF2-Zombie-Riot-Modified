@@ -254,6 +254,8 @@ enum
 #define SUMMONER_MODEL_2	"models/props_manor/clocktower_01.mdl"
 #define SUMMONER_MODEL_3	"models/props_spytech/radio_tower001.mdl"
 #define SUMMONER_MODEL_4	"models/synth.mdl"
+#define SUMMONER_MODEL_4_SCALE	0.4
+#define SUMMONER_MODEL_4_MOUNT_YAW	-90.0
 void ObjectBarracks_MapStart()
 {
 	PrecacheModel(SUMMONER_MODEL);
@@ -330,7 +332,13 @@ methodmap ObjectBarracks < ObjectGeneric
 					SetEntityModel(npc.m_iWearable1, SUMMONER_MODEL_2);
 				}
 			}
-			SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.index, Prop_Send, "m_flModelScale") * 0.75);
+			if(CivType[client] == Dweller_Claws)
+			{
+				SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", SUMMONER_MODEL_4_SCALE);
+				SetMountedYawOffset(npc.index, SUMMONER_MODEL_4_MOUNT_YAW);
+			}
+			else
+				SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.index, Prop_Send, "m_flModelScale") * 0.75);
 			float minbounds[3] = {-18.0, -18.0, 0.0};
 			float maxbounds[3] = {18.0, 18.0, 40.0};
 			SetEntPropVector(npc.index, Prop_Send, "m_vecMins", minbounds);
@@ -1215,13 +1223,23 @@ void Barracks_BuildingThink(int entity)
 
 	if(!b_Anger[npc.index])
 	{
-		SetEntityModel(npc.index, SUMMONER_MODEL_2);
-		if(IsValidEntity(npc.m_iWearable1))
+		if(CivType[client] == Dweller_Claws)
 		{
-			SetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale") * 0.75);
-			SetEntityModel(npc.m_iWearable1, SUMMONER_MODEL_2);
+			SetEntityModel(npc.index, SUMMONER_MODEL_4);
+			SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", SUMMONER_MODEL_4_SCALE);
+			SetMountedYawOffset(npc.index, SUMMONER_MODEL_4_MOUNT_YAW);
+			npc.SetPlaybackRate(1.0);
 		}
-		SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.index, Prop_Send, "m_flModelScale") * 0.75);
+		else
+		{
+			SetEntityModel(npc.index, SUMMONER_MODEL_2);
+			if(IsValidEntity(npc.m_iWearable1))
+			{
+				SetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.m_iWearable1, Prop_Send, "m_flModelScale") * 0.75);
+				SetEntityModel(npc.m_iWearable1, SUMMONER_MODEL_2);
+			}
+			SetEntPropFloat(npc.index, Prop_Send, "m_flModelScale", GetEntPropFloat(npc.index, Prop_Send, "m_flModelScale") * 0.75);
+		}
 		float minbounds[3] = {-18.0, -18.0, 0.0};
 		float maxbounds[3] = {18.0, 18.0, 40.0};
 		SetEntPropVector(npc.index, Prop_Send, "m_vecMins", minbounds);

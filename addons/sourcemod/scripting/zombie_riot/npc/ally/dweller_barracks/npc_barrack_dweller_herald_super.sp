@@ -154,9 +154,9 @@ public void BarrackDwellerHeraldSuper_ClotThink(int iNPC)
 							
 							if(target > 0) 
 							{
-								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 10000.0, 0);
+								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 8000.0, 0);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
-								StartBleedingTimer(target, npc.index, damage * 0.15, 6, -1, DMG_CLUB);
+								StartBleedingTimer(target, npc.index, damage * 0.1, 6, -1, DMG_CLUB);
 								npc.PlayMeleeHitSound();
 							} 
 						}

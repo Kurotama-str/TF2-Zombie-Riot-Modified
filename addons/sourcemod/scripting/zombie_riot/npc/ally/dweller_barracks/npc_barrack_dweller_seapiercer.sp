@@ -130,7 +130,7 @@ public void BarrackDwellerSeaPiercer_ClotThink(int iNPC)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 250.0, 0);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
-								StartBleedingTimer(target, npc.index, damage * 0.2, 8, -1, DMG_CLUB);
+								StartBleedingTimer(target, npc.index, damage * 0.15, 8, -1, DMG_CLUB);
 								npc.PlayMeleeHitSound();
 							}
 						}
