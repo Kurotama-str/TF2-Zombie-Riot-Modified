@@ -189,6 +189,7 @@ public void BarrackDwellerHeraldSuper_ClotThink(int iNPC)
 					if(entity != -1)
 					{
 						i_NervousImpairmentArrowAmount[entity] = RoundToCeil(damage * 2.0);
+						WandProjectile_ApplyFunctionToEntity(entity, BarrackDweller_ArrowStartTouch);
 						
 						if(IsValidEntity(f_ArrowTrailParticle[entity]))
 							RemoveEntity(f_ArrowTrailParticle[entity]);

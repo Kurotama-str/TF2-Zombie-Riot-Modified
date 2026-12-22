@@ -99,7 +99,7 @@ public void BarrackDwellerSwarmcaller_ClotThink(int iNPC)
 
 public void BarrackDwellerSwarmcaller_ExplodePost(int attacker, int victim, float damage, int weapon)
 {
-	Elemental_AddNervousDamage(victim, attacker, RoundToCeil(damage * 2.0));
+	Elemental_AddNervousDamage(victim, attacker, RoundToCeil(damage * (HasSpecificBuff(victim, "Marked") ? 2.5 : 2.0)));
 }
 
 void BarrackDwellerSwarmcaller_NPCDeath(int entity)

@@ -3,7 +3,13 @@
 
 void BarracksVoid_Infect(int unit, int target, float damage, float chance)
 {
-	if(b_NpcHasDied[target] || GetRandomFloat(0.0, 1.0) >= chance)
+	if(b_NpcHasDied[target])
+		return;
+
+	if(HasSpecificBuff(target, "Marked"))
+		chance += 0.2;
+
+	if(GetRandomFloat(0.0, 1.0) >= chance)
 		return;
 
 	BarrackBody npc = view_as<BarrackBody>(unit);

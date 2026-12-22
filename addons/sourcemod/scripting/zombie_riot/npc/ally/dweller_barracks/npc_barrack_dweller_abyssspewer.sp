@@ -114,6 +114,7 @@ public void BarrackDwellerAbyssSpewer_ClotThink(int iNPC)
 					if(entity != -1)
 					{
 						i_NervousImpairmentArrowAmount[entity] = RoundToCeil(damage * 2.0);
+						WandProjectile_ApplyFunctionToEntity(entity, BarrackDweller_ArrowStartTouch);
 
 						if(IsValidEntity(f_ArrowTrailParticle[entity]))
 							RemoveEntity(f_ArrowTrailParticle[entity]);
@@ -175,4 +176,13 @@ void BarrackDwellerAbyssSpewer_NPCDeath(int entity)
 		npc.PlayDeathSound();
 	
 	BarrackBody_NPCDeath(npc.index);
+}
+
+// Arrows apply 2.5x instead of 2.0x nervous damage to Marked targets
+public void BarrackDweller_ArrowStartTouch(int arrow, int target)
+{
+	if(target > 0 && target < MAXENTITIES && HasSpecificBuff(target, "Marked"))
+		i_NervousImpairmentArrowAmount[arrow] = RoundToCeil(float(i_NervousImpairmentArrowAmount[arrow]) * 1.25);
+
+	ArrowStartTouch(arrow, target);
 }
