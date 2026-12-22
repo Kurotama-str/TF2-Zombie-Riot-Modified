@@ -57,7 +57,7 @@ methodmap BarrackDwellerSeaRunner < BarrackBody
 
 	public BarrackDwellerSeaRunner(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackDwellerSeaRunner npc = view_as<BarrackDwellerSeaRunner>(BarrackBody(client, vecPos, vecAng, "132", "models/headcrabclassic.mdl", STEPTYPE_DWELLER, "0.8", -20.7));
+		BarrackDwellerSeaRunner npc = view_as<BarrackDwellerSeaRunner>(BarrackBody(client, vecPos, vecAng, "150", "models/headcrabclassic.mdl", STEPTYPE_DWELLER, "0.8", -20.7));
 
 		i_NpcWeight[npc.index] = 1;
 		KillFeed_SetKillIcon(npc.index, "bread_bite");
@@ -82,7 +82,7 @@ public void BarrackDwellerSeaRunner_ClotThink(int iNPC)
 	float GameTime = GetGameTime(iNPC);
 	if(BarrackBody_ThinkStart(npc.index, GameTime))
 	{
-		if(SeaFounder_TouchingAbyss(npc.index))
+		if(SeaFounder_TouchingAbyss(npc.index) && BarracksFloor_UnitAllowed(npc.index, Dweller_Claws))
 			ApplyStatusEffect(npc.index, npc.index, "Sea Strength", 1.0);
 
 		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime);
@@ -137,7 +137,7 @@ public void BarrackDwellerSeaRunner_ClotThink(int iNPC)
 			}
 		}
 
-		BarrackBody_ThinkMove(npc.index, 192.0, "ACT_IDLE", "ACT_RUN");
+		BarrackBody_ThinkMove(npc.index, 190.0, "ACT_IDLE", "ACT_RUN");
 	}
 }
 

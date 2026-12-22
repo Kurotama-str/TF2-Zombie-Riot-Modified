@@ -46,7 +46,7 @@ methodmap BarrackDwellerGrunwaldArcher < BarrackBody
 	
 	public BarrackDwellerGrunwaldArcher(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackDwellerGrunwaldArcher npc = view_as<BarrackDwellerGrunwaldArcher>(BarrackBody(client, vecPos, vecAng, "144", COMBINE_CUSTOM_MODEL, STEPTYPE_DWELLER, "0.575", 27.5, "models/pickups/pickup_powerup_precision.mdl"));
+		BarrackDwellerGrunwaldArcher npc = view_as<BarrackDwellerGrunwaldArcher>(BarrackBody(client, vecPos, vecAng, "150", COMBINE_CUSTOM_MODEL, STEPTYPE_DWELLER, "0.575", 27.5, "models/pickups/pickup_powerup_precision.mdl"));
 		
 		SetVariantInt(4);
 		AcceptEntityInput(npc.index, "SetBodyGroup");
@@ -85,7 +85,7 @@ public void BarrackDwellerGrunwaldArcher_ClotThink(int iNPC)
 	float GameTime = GetGameTime(iNPC);
 	if(BarrackBody_ThinkStart(npc.index, GameTime))
 	{
-		if(SeaFounder_TouchingAbyss(npc.index))
+		if(SeaFounder_TouchingAbyss(npc.index) && BarracksFloor_UnitAllowed(npc.index, Dweller_Claws))
 			ApplyStatusEffect(npc.index, npc.index, "Sea Strength", 1.0);
 		
 		BarrackBody_ThinkTarget(npc.index, true, GameTime);

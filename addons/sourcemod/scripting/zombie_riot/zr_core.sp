@@ -2605,6 +2605,10 @@ void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 						{
 							CPrintToChatAll("{aqua}Part of the Sea chooses to lend you a hand to carry its will. Vanquish your foes to please the Abyss!",client);
 						}
+						case Void_Lightened:
+						{
+							CPrintToChatAll("{purple}The Void wants you alive. It shares its darkest light to enhance your strength. Show them the power of the Void!",client);
+						}
 						default:
 						{
 							CPrintToChatAll("{red}A chanting of war can be heard from Alaxios army, they will not go down without a fight.",client);

@@ -2663,6 +2663,58 @@
 	{
 		"en"		"Abyssal Beast"
 	}
+	"Barracks Blood Pollutor"
+	{
+		"en"		"Blood Pollutor"
+	}
+	"Barracks Hosting Blob"
+	{
+		"en"		"Hosting Blob"
+	}
+	"Barracks Blobbing Monster"
+	{
+		"en"		"Blobbing Monster"
+	}
+	"Barracks Heavy Perisher"
+	{
+		"en"		"Heavy Perisher"
+	}
+	"Barracks Void Ixufan"
+	{
+		"en"		"Void Ixufan"
+	}
+	"Barracks Voided Erasus"
+	{
+		"en"		"Voided Erasus"
+	}
+	"Barracks Void Spreader"
+	{
+		"en"		"Void Spreader"
+	}
+	"Barracks Void Sprayer"
+	{
+		"en"		"Void Sprayer"
+	}
+	"Barracks Void Encasulator"
+	{
+		"en"		"Void Encasulator"
+	}
+	"Barracks Voided Expidonsan Fortifier"
+	{
+		"en"		"Voided Expidonsan Fortifier"
+	}
+	"Barracks Voided Expidonsan Cleaner"
+	{
+		"en"		"Voided Expidonsan Cleaner"
+	}
+	"Barracks Voided Expidonsan Rejuvinator"
+	{
+		"en"		"Voided Expidonsan Rejuvinator"
+	}
+	"Barracks Speechless"
+	{
+		"en"		"Speechless"
+	}
 	"Barracks Holy Knight"
 	{
 		"en"		"Holy Knight"

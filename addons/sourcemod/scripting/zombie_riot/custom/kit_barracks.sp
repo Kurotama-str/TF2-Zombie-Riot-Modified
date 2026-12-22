@@ -8,6 +8,11 @@ static Handle h_Barrack_Timer[MAXPLAYERS] = {null, ...};
 static int BarracksBuffMode[MAXPLAYERS + 1];				// What type of buffs are you using for your shotgun
 static int WeaponPap[MAXPLAYERS];							// What pap is the weapon, necessary for a bunch of checks
 static int ResourceGen[MAXPLAYERS];							// Resource generation for Barracks
+#define BARRACKS_FLOOR_DELAY 20.0
+
+static int FloorCiv[MAXPLAYERS];							// Faction whose floor (sea/creep) effects are pending or active
+static float FloorCivTime[MAXPLAYERS];						// When those effects start working
+static float FloorCivCheck[MAXPLAYERS];
 static int CivType[MAXPLAYERS];								// What civ is the player using, lms check and used for special buffs to barracks
 static int ShotgunHeal_Targets[MAXPLAYERS];					// How many targets will the shotgun aoe heal (Npcs)
 static float ShotgunHeal[MAXPLAYERS];						// How much is the shotgun healing
@@ -52,6 +57,9 @@ void Barracks_RoundStart()
 static void Barracks_Reset()
 {
 	Zero(CivType);
+	Zero(FloorCiv);
+	Zero(FloorCivTime);
+	Zero(FloorCivCheck);
 	Zero(WeaponPap);
 	Zero(ShotgunHeal);
 	Zero(ShotgunHeal_Targets);
@@ -110,6 +118,7 @@ static Action Timer_Barracks(Handle timer, DataPack pack)
 		h_Barrack_Timer[clientindx] = null;
 		return Plugin_Stop;
 	}
+	BarracksFloor_Track(client);
 	if(i_ClientHasCustomGearEquipped[client] != CUSTOMGEAR_NONE || !IsEntityAlive(client,_, true))
 	{
 		return Plugin_Continue;
@@ -124,6 +133,36 @@ bool IsBarracks(int client)
 		return true;
 
 	return false;
+}
+// Switching faction delays the floor effects of the new one, to stop swapping on the spot
+static void BarracksFloor_Track(int client)
+{
+	if(FloorCivCheck[client] > GetGameTime())
+		return;
+
+	FloorCivCheck[client] = GetGameTime() + 0.5;
+
+	int civ = WhatCiv(client);
+	if(FloorCiv[client] != civ)
+	{
+		FloorCiv[client] = civ;
+		FloorCivTime[client] = GetGameTime() + BARRACKS_FLOOR_DELAY;
+	}
+}
+bool BarracksFloor_Active(int client, int civ)
+{
+	return IsBarracks(client) && FloorCiv[client] == civ && FloorCivTime[client] < GetGameTime();
+}
+// False only for a unit of this faction whose owner may not use the floor yet
+bool BarracksFloor_UnitAllowed(int entity, int civ)
+{
+	char plugin[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], plugin, sizeof(plugin));
+	if(StrContains(plugin, civ == Dweller_Claws ? "npc_barrack_dweller_" : "npc_barrack_void_") != 0)
+		return true;
+
+	int owner = GetClientOfUserId(view_as<BarrackBody>(entity).OwnerUserId);
+	return !owner || BarracksFloor_Active(owner, civ);
 }
 public int WhatCiv(int client)
 {
@@ -158,6 +197,11 @@ public int WhatCiv(int client)
 	else if (Store_HasNamedItem(client, "Dweller's Friendly Claws"))
 	{
 		CivType[client] = Dweller_Claws;
+	}
+	// Check Void
+	else if (Store_HasNamedItem(client, "Lightened Void"))
+	{
+		CivType[client] = Void_Lightened;
 	}
 	// Nothing equipped = Default
 	else

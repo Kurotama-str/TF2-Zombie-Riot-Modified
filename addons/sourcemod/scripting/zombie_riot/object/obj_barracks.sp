@@ -419,6 +419,7 @@ enum
 	Almina_Thorns = 4,
 	Almina_Thornless = 5,
 	Dweller_Claws = 6,
+	Void_Lightened = 7,
 	Civ_number_2
 }
 
@@ -838,6 +839,55 @@ static int SummonerDweller[][] =
 	{ 0, 100, 300, 0, 9, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES }
 };
 
+static const char SummonerVoidNPC[][] =
+{
+	"npc_barrack_void_pollutor",
+	"npc_barrack_void_spreader",
+
+	"npc_barrack_void_sprayer",
+	"npc_barrack_void_hostingblob",
+
+	"npc_barrack_void_encasulator",
+	"npc_barrack_void_blobbingmonster",
+
+	"npc_barrack_void_fortifier",
+	"npc_barrack_void_heavyperisher",
+
+	"npc_barrack_villager",
+	"npc_barrack_void_speechless",
+
+	"npc_barrack_void_rejuvinator",
+	"npc_barrack_void_erasus",
+
+	"npc_barrack_void_cleaner",
+	"npc_barrack_void_ixufan"
+};
+
+static int SummonerVoid[][] =
+{
+	// NPC Index, Wood, Food, Gold, Time, Level, Supply, Requirement
+	{ 0, 5, 20, 0, 4, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 30, 5, 0, 10, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 50, 10, 0, 11, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 10, 35, 0, 5, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 100, 20, 0, 12, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 20, 60, 0, 6, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 200, 50, 0, 13, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 50, 150, 0, 7, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 750, 750, 0, 25, 3, 1, ZR_BARRACKS_UPGRADES_ASSIANT_VILLAGER,0 },
+	{ 0, 1200, 1200, 50, 16, 4, 2, ZR_BARRACKS_UPGRADES_CASTLE,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 600, 200, 30, 15, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 200, 600, 30, 9, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 300, 100, 0, 14, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 100, 300, 0, 8, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES }
+};
+
 static const char CivName[][] =
 {
 	"Standard Barracks",
@@ -847,6 +897,7 @@ static const char CivName[][] =
 	"Almina and Expidonsan's",
 	"Almina and Expidonsan's",
 	"Dweller's Friendly Claws",
+	"Lightened Void",
 };
 
 static void SetupNPCIndexes()
@@ -885,6 +936,11 @@ static void SetupNPCIndexes()
 	{
 		SummonerDweller[i][NPCIndex] = NPC_GetByPlugin(SummonerDwellerNPC[i]);
 	}
+
+	for(int i; i < sizeof(SummonerVoid); i++)
+	{
+		SummonerVoid[i][NPCIndex] = NPC_GetByPlugin(SummonerVoidNPC[i]);
+	}
 }
 
 static int GetUnitCount(int civ)
@@ -908,6 +964,9 @@ static int GetUnitCount(int civ)
 
 		case Dweller_Claws:
 			return sizeof(SummonerDweller);
+
+		case Void_Lightened:
+			return sizeof(SummonerVoid);
 
 		default:
 			return sizeof(SummonerBase);
@@ -935,6 +994,9 @@ static int GetSData(int civ, int unit, int index)
 
 		case Dweller_Claws:
 			return SummonerDweller[unit][index];
+
+		case Void_Lightened:
+			return SummonerVoid[unit][index];
 
 		default:
 			return SummonerBase[unit][index];
@@ -1009,6 +1071,9 @@ public void Building_Summoner(int client, int entity)
 
 	if(CivType[client] == Default)
 		CivType[client] = Store_HasNamedItem(client, "Dweller's Friendly Claws") ? Dweller_Claws : Default;
+
+	if(CivType[client] == Default)
+		CivType[client] = Store_HasNamedItem(client, "Lightened Void") ? Void_Lightened : Default;
 
 	i_PlayerToCustomBuilding[client] = EntIndexToEntRef(entity);
 	Building_Collect_Cooldown[entity][0] = 0.0;	

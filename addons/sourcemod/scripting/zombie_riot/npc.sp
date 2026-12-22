@@ -823,6 +823,19 @@ void NPC_ConfigSetup()
 	Barracks_Dweller_Hybrid_Precache();
 	Barracks_Dweller_Swarmcaller_Precache();
 	Barracks_Dweller_HeraldSuper_Precache();
+	Barracks_Void_Pollutor_Precache();
+	Barracks_Void_HostingBlob_Precache();
+	Barracks_Void_BlobbingMonster_Precache();
+	Barracks_Void_HeavyPerisher_Precache();
+	Barracks_Void_Ixufan_Precache();
+	Barracks_Void_Erasus_Precache();
+	Barracks_Void_Spreader_Precache();
+	Barracks_Void_Sprayer_Precache();
+	Barracks_Void_Encasulator_Precache();
+	Barracks_Void_Fortifier_Precache();
+	Barracks_Void_Cleaner_Precache();
+	Barracks_Void_Rejuvinator_Precache();
+	Barracks_Void_Speechless_Precache();
 	
 	//Almina Last Hope
 	Barracks_Thorns();
@@ -2138,6 +2151,20 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/ally/dweller_barracks/npc_barrack_dweller_hybrid.sp"
 #include "npc/ally/dweller_barracks/npc_barrack_dweller_swarmcaller.sp"
 #include "npc/ally/dweller_barracks/npc_barrack_dweller_herald_super.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_shared.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_pollutor.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_hostingblob.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_blobbingmonster.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_heavyperisher.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_ixufan.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_erasus.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_spreader.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_sprayer.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_encasulator.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_fortifier.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_cleaner.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_rejuvinator.sp"
+#include "npc/ally/void_barracks/npc_barrack_void_speechless.sp"
 
 #include "npc/ally/npc_nearl_sword.sp"
 #include "npc/ally/npc_goliath_aircraft.sp"

@@ -59,7 +59,7 @@ methodmap BarrackDwellerHerald < BarrackBody
 	
 	public BarrackDwellerHerald(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackDwellerHerald npc = view_as<BarrackDwellerHerald>(BarrackBody(client, vecPos, vecAng, "2000", "models/antlion.mdl", STEPTYPE_DWELLER, "0.575", -5.8, "models/pickups/pickup_powerup_strength_arm.mdl"));
+		BarrackDwellerHerald npc = view_as<BarrackDwellerHerald>(BarrackBody(client, vecPos, vecAng, "2000", "models/antlion.mdl", STEPTYPE_DWELLER, "0.4025", -5.8, "models/pickups/pickup_powerup_strength_arm.mdl"));
 		
 		i_NpcWeight[npc.index] = 2;
 		KillFeed_SetKillIcon(npc.index, "warrior_spirit");
@@ -87,7 +87,7 @@ public void BarrackDwellerHerald_ClotThink(int iNPC)
 	float GameTime = GetGameTime(iNPC);
 	if(BarrackBody_ThinkStart(npc.index, GameTime))
 	{
-		if(SeaFounder_TouchingAbyss(npc.index))
+		if(SeaFounder_TouchingAbyss(npc.index) && BarracksFloor_UnitAllowed(npc.index, Dweller_Claws))
 			ApplyStatusEffect(npc.index, npc.index, "Sea Strength", 1.0);
 		
 		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime);

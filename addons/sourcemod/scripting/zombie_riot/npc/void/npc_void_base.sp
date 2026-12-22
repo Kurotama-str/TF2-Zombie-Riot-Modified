@@ -309,7 +309,7 @@ public void VoidArea_RenderFrame(DataPack pack)
 		//it will render only to players with the blade
 		for (int client = 1; client <= MaxClients; client++)
 		{
-			if(IsClientInGame(client) && ClientPossesesVoidBlade(client))
+			if(IsClientInGame(client) && (ClientPossesesVoidBlade(client) || (IsBarracks(client) && WhatCiv(client) == Void_Lightened)))
 			{
 				clients[total++] = client;
 			}
@@ -351,7 +351,10 @@ public Action VoidArea_DamageTimer(Handle timer, DataPack pack)
 			//	NervousLastTouch[entity] = NULL_AREA;
 				if(view_as<CClotBody>(entity).m_iBleedType == BLEEDTYPE_VOID || GetEntPropFloat(entity, Prop_Data, "m_flElementRes", Element_Void) > 0.4)
 				{
-					VoidWave_ApplyBuff(entity, 1.0);
+					if(BarracksFloor_UnitAllowed(entity, Void_Lightened))
+						VoidWave_ApplyBuff(entity, 1.0);
+					else if(RenderToAll)
+						ApplyStatusEffect(entity, entity, "Void Presence", 1.0);
 				}
 				else if(RenderToAll)
 				{
@@ -370,7 +373,7 @@ public Action VoidArea_DamageTimer(Handle timer, DataPack pack)
 			CNavArea nav = TheNavMesh.GetNavArea(pos, 70.0);
 			if(nav != NULL_AREA && NavList.FindValue(nav) != -1)
 			{
-				if(ClientPossesesVoidBlade(client))
+				if(ClientPossesesVoidBlade(client) || BarracksFloor_Active(client, Void_Lightened))
 				{
 					VoidWave_ApplyBuff(client, 1.0);
 				}
