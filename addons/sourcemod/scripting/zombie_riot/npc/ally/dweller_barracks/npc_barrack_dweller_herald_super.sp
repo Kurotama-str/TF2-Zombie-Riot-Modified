@@ -113,7 +113,7 @@ public void BarrackDwellerHeraldSuper_ClotThink(int iNPC)
 	
 	if(BarrackBody_ThinkStart(npc.index, GameTime))
 	{
-		if(SeaFounder_TouchingAbyss(npc.index))
+		if(SeaFounder_TouchingAbyss(npc.index) && BarracksFloor_UnitAllowed(npc.index, Dweller_Claws))
 			ApplyStatusEffect(npc.index, npc.index, "Sea Strength", 1.0);
 		
 		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime);

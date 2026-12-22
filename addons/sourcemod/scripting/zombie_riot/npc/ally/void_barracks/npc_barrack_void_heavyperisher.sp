@@ -137,7 +137,7 @@ public void BarrackVoidHeavyPerisher_ClotThink(int iNPC)
 							if(target > 0)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 1750.0, 0);
-								BarracksVoid_Infect(npc.index, target, damage, 0.1);
+								BarracksVoid_Infect(npc.index, target, damage, 0.2);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 							}

@@ -3118,6 +3118,12 @@
 		"ru"		"Дружественные Когти Морерождённых"
 		"ko"		"드웰러의 우호적인 발톱"
 	}
+	"Lightened Void"
+	{
+		"en"		"Lightened Void"
+		"ru"		"Просветлённая Бездна"
+		"ko"		"빛을 품은 공허"
+	}
 	"Builder Gear"
 	{
 		"en"	   "Builder Gear"

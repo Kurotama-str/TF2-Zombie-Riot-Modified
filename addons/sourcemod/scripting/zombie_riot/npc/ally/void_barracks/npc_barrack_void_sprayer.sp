@@ -145,7 +145,7 @@ public void BarrackVoidSprayer_Touch(int entity, int target)
 		if(GetRandomFloat(0.0, 1.0) < 0.75)
 			ApplyStatusEffect(client ? client : owner, target, "Maimed", 1.5);
 
-		BarracksVoid_Infect(owner, target, ProjectileDamage[entity], 0.2);
+		BarracksVoid_Infect(owner, target, ProjectileDamage[entity], 0.4);
 		SDKHooks_TakeDamage(target, owner, client, ProjectileDamage[entity], DMG_BULLET, -1);
 	}
 	if(IsValidEntity(TrailRef[entity]))

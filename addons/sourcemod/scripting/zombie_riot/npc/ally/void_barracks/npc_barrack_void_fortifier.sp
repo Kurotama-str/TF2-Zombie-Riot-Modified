@@ -137,7 +137,7 @@ public void BarrackVoidFortifier_ClotThink(int iNPC)
 							if(target > 0)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 2000.0, 0);
-								BarracksVoid_Infect(npc.index, target, damage, 0.25);
+								BarracksVoid_Infect(npc.index, target, damage, 0.5);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 
@@ -171,7 +171,7 @@ public void BarrackVoidFortifier_ClotThink(int iNPC)
 
 static void BarrackVoidFortifier_ExplodePost(int attacker, int victim, float damage, int weapon)
 {
-	BarracksVoid_Infect(attacker, victim, damage, 0.25);
+	BarracksVoid_Infect(attacker, victim, damage, 0.5);
 }
 
 static void BarrackVoidFortifier_Armor(int entity)

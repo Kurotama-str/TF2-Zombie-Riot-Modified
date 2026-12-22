@@ -629,7 +629,7 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 					resist = true;
 					
 				bool ignore = false;
-				bool Benifit = (SeaMelee_IsDweller(client) || (IsBarracks(client) && WhatCiv(client) == Dweller_Claws));
+				bool Benifit = (SeaMelee_IsDweller(client) || BarracksFloor_Active(client, Dweller_Claws));
 				int Active_weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 				if(Active_weapon > 1)
 				{
@@ -722,7 +722,7 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 			GetEntPropVector(entity, Prop_Send, "m_vecOrigin", pos);
 
 			// Find entities touching infected tiles
-			if(view_as<CClotBody>(entity).m_iBleedType == BLEEDTYPE_DWELLER)
+			if(view_as<CClotBody>(entity).m_iBleedType == BLEEDTYPE_DWELLER && BarracksFloor_UnitAllowed(entity, Dweller_Claws))
 			{
 				CNavArea nav = TheNavMesh.GetNavArea(pos, 5.0);
 				if(nav != NULL_AREA && NavList.FindValue(nav) != -1)
@@ -767,7 +767,7 @@ public Action SeaFounder_DamageTimer(Handle timer, DataPack pack)
 				if(NervousLastTouch[entity] != NULL_AREA && NavList.FindValue(NervousLastTouch[entity]) != -1)
 				{
 					int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
-					if(owner > 0 && owner <= MaxClients && IsBarracks(owner) && WhatCiv(owner) == Dweller_Claws)
+					if(owner > 0 && owner <= MaxClients && BarracksFloor_Active(owner, Dweller_Claws))
 						continue;
 
 					SDKHooks_TakeDamage(entity, 0, 0, 6.0, DMG_BULLET, _, _, pos);

@@ -83,7 +83,7 @@ public void BarrackDwellerAbyssSpewer_ClotThink(int iNPC)
 	float GameTime = GetGameTime(iNPC);
 	if(BarrackDwellerAbyssSpewer_ThinkStart(npc, GameTime))
 	{
-		if(SeaFounder_TouchingAbyss(npc.index))
+		if(SeaFounder_TouchingAbyss(npc.index) && BarracksFloor_UnitAllowed(npc.index, Dweller_Claws))
 			ApplyStatusEffect(npc.index, npc.index, "Sea Strength", 1.0);
 		
 		BarrackBody_ThinkTarget(npc.index, true, GameTime);

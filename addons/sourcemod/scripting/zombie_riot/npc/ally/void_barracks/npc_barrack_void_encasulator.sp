@@ -140,7 +140,7 @@ public void BarrackVoidEncasulator_ClotThink(int iNPC)
 							if(target > 0)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 1100.0, 0);
-								BarracksVoid_Infect(npc.index, target, damage, 0.2);
+								BarracksVoid_Infect(npc.index, target, damage, 0.4);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 

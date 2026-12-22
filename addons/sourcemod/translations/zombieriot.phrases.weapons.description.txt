@@ -2875,6 +2875,58 @@
 	{
 		"en"		"Large beast with bleeding melee attacks and long-range arrows that inflict Nervous Impairment. Retreats when badly hurt, and revives after a delay if it falls."
 	}
+	"Barracks Blood Pollutor Desc"
+	{
+		"en"		"Cheap, fast to train melee unit. May afflict void damage."
+	}
+	"Barracks Hosting Blob Desc"
+	{
+		"en"		"Basic melee unit. May afflict void damage."
+	}
+	"Barracks Blobbing Monster Desc"
+	{
+		"en"		"Sturdy melee unit. May afflict void damage."
+	}
+	"Barracks Heavy Perisher Desc"
+	{
+		"en"		"Heavy-hitting melee unit. May afflict void damage."
+	}
+	"Barracks Void Ixufan Desc"
+	{
+		"en"		"Fast melee frontliner. Gains shields when it kills."
+	}
+	"Barracks Voided Erasus Desc"
+	{
+		"en"		"Elite melee unit. Gains several shields when it kills."
+	}
+	"Barracks Void Spreader Desc"
+	{
+		"en"		"Ranged debuffer. May maim its target."
+	}
+	"Barracks Void Sprayer Desc"
+	{
+		"en"		"Ranged debuffer. Maims its target more often."
+	}
+	"Barracks Void Encasulator Desc"
+	{
+		"en"		"Melee debuffer. Rarely stuns its target."
+	}
+	"Barracks Voided Expidonsan Fortifier Desc"
+	{
+		"en"		"Melee support. Kills may armour nearby allies or damage nearby enemies."
+	}
+	"Barracks Voided Expidonsan Cleaner Desc"
+	{
+		"en"		"Short range piercing support. Kills cleanse and armour nearby allies."
+	}
+	"Barracks Voided Expidonsan Rejuvinator Desc"
+	{
+		"en"		"Healer. Cannot attack, sometimes shields its patient."
+	}
+	"Barracks Speechless Desc"
+	{
+		"en"		"Super unit. Gains shields and explodes on kill, revives after a delay if it falls."
+	}
 	"Barracks Holy Knight Desc"
 	{
 		"en"		"A human experiment. Less bulky but more deadly Champion with a ranged attack."
@@ -5960,6 +6012,13 @@
 		"en"		"Part of the Sea lends you its claws..."
 		"ru"		"Часть Моря одалживает вам свои когти..."
 		"ko"		"바다의 일부가 당신에게 발톱을 빌려줍니다..."
+	}
+	
+	"Lightened Void Desc"
+	{
+		"en"		"The Void shares its darkest light with you..."
+		"ru"		"Бездна делится с вами своим темнейшим светом..."
+		"ko"		"공허가 가장 어두운 빛을 당신과 나눕니다..."
 	}
 	
 	"Bob's Sexy Gun Desc"

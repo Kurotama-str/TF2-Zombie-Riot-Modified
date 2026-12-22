@@ -20,6 +20,7 @@ static const char g_MeleeHitSounds[][] =
 	"weapons/neon_sign_hit_03.wav"
 };
 
+static int WeakRef[MAXENTITIES];
 static float Revive[MAXENTITIES];
 static bool IsDowned[MAXENTITIES];
 
@@ -75,7 +76,7 @@ methodmap BarrackVoidSpeechless < BarrackBody
 		func_NPCDeath[npc.index] = BarrackVoidSpeechless_NPCDeath;
 		func_NPCThink[npc.index] = BarrackVoidSpeechless_ClotThink;
 
-		npc.m_flSpeed = 230.0;
+		npc.m_flSpeed = 250.0;
 
 		npc.m_iWearable1 = npc.EquipItem("head", WEAPON_CUSTOM_WEAPONRY_1);
 		SetVariantInt(8192);
@@ -154,7 +155,7 @@ public void BarrackVoidSpeechless_ClotThink(int iNPC)
 							if(target > 0)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 8000.0, 0);
-								BarracksVoid_Infect(npc.index, target, damage, 0.2);
+								BarracksVoid_Infect(npc.index, target, damage, 0.4);
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 
@@ -177,45 +178,67 @@ public void BarrackVoidSpeechless_ClotThink(int iNPC)
 			}
 		}
 
-		BarrackBody_ThinkMove(npc.index, 180.0, "ACT_MP_STAND_MELEE", "ACT_MP_RUN_MELEE");
+		BarrackBody_ThinkMove(npc.index, 200.0, "ACT_MP_STAND_MELEE", "ACT_MP_RUN_MELEE");
 	}
 }
 
+// Walks towards a weak enemy near its commander, but keeps hitting what is already in melee range
 static void BarrackVoidSpeechless_PickWeakTarget(BarrackVoidSpeechless npc)
 {
 	int threshold = RoundToCeil(Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 8000.0, 0) * 2.0);
-	if(npc.m_iTarget > 0 && IsValidEnemy(npc.index, npc.m_iTarget) && GetEntProp(npc.m_iTarget, Prop_Data, "m_iHealth") <= threshold)
-		return;
 
 	int owner = GetClientOfUserId(npc.OwnerUserId);
 	float center[3]; WorldSpaceCenter(owner ? owner : npc.index, center);
+	float VecSelfNpc[3]; WorldSpaceCenter(npc.index, VecSelfNpc);
+
+	int weak = EntRefToEntIndex(WeakRef[npc.index]);
+	bool search = weak <= 0 || !IsValidEnemy(npc.index, weak, true) || GetEntProp(weak, Prop_Data, "m_iHealth") > threshold;
+	if(search)
+		weak = 0;
+
 	float closest = FAR_FUTURE;
-	int best, entity, a;
+	int lowest = 2000000000;
+	int inRange, entity, a;
 	while((entity = FindEntityByNPC(a)) != -1)
 	{
-		if(!IsValidEnemy(npc.index, entity, true) || GetEntProp(entity, Prop_Data, "m_iHealth") > threshold)
+		if(!IsValidEnemy(npc.index, entity, true))
 			continue;
 
+		int health = GetEntProp(entity, Prop_Data, "m_iHealth");
 		float vecTarget[3]; WorldSpaceCenter(entity, vecTarget);
-		float distance = GetVectorDistance(vecTarget, center, true);
-		if(distance < closest)
+
+		if(health < lowest && GetVectorDistance(vecTarget, VecSelfNpc, true) < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED)
 		{
-			closest = distance;
-			best = entity;
+			lowest = health;
+			inRange = entity;
+		}
+
+		if(search && health <= threshold)
+		{
+			float distance = GetVectorDistance(vecTarget, center, true);
+			if(distance < closest)
+			{
+				closest = distance;
+				weak = entity;
+			}
 		}
 	}
 
-	if(best)
+	WeakRef[npc.index] = weak ? EntIndexToEntRef(weak) : INVALID_ENT_REFERENCE;
+
+	if(inRange || weak)
+		npc.m_iTarget = inRange ? inRange : weak;
+
+	if(weak)
 	{
-		npc.m_iTarget = best;
-		npc.m_iTargetRally = best;
+		npc.m_iTargetRally = weak;
 		npc.m_flGetClosestTargetTime = GetGameTime(npc.index) + 1.0;
 	}
 }
 
 static void BarrackVoidSpeechless_ExplodePost(int attacker, int victim, float damage, int weapon)
 {
-	BarracksVoid_Infect(attacker, victim, damage, 0.5);
+	BarracksVoid_Infect(attacker, victim, damage, 1.0);
 }
 
 public Action BarrackVoidSpeechless_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)

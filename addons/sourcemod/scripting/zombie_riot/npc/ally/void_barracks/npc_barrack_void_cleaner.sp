@@ -150,7 +150,7 @@ public void BarrackVoidCleaner_Touch(int entity, int target)
 		HitCount[entity]++;
 
 		BarrackBody npc = view_as<BarrackBody>(owner);
-		BarracksVoid_Infect(owner, target, damage, 0.3);
+		BarracksVoid_Infect(owner, target, damage, 0.6);
 		SDKHooks_TakeDamage(target, owner, GetClientOfUserId(npc.OwnerUserId), damage, DMG_BULLET|DMG_PREVENT_PHYSICS_FORCE, -1);
 
 		if(BarracksVoid_Killed(target))

@@ -166,7 +166,12 @@ static bool BarrackVoidRejuvinator_NeedsHeal(int healer, int entity)
 		return false;
 	}
 
-	return BarrackVoidRejuvinator_HealthRatio(entity) < 1.49;
+	return BarrackVoidRejuvinator_HealthRatio(entity) < 1.49 || BarrackVoidRejuvinator_NeedsShield(entity);
+}
+
+static bool BarrackVoidRejuvinator_NeedsShield(int entity)
+{
+	return VausMagicaShieldLeft(entity) < 1 && ExpidonsanShieldBroke(entity) < GetGameTime();
 }
 
 static bool BarrackVoidRejuvinator_Eligible(int healer, int entity, int anchor, float area)
@@ -193,14 +198,20 @@ static float BarrackVoidRejuvinator_Score(int healer, int entity, const float Ve
 	if(!BarrackVoidRejuvinator_Eligible(healer, entity, anchor, area))
 		return FAR_FUTURE;
 
+	// Injured allies first, then unshielded ones, then those only left to overheal
 	float ratio = BarrackVoidRejuvinator_HealthRatio(entity);
-	if(!seek)
-		return BarrackVoidRejuvinator_InReach(healer, entity, VecSelfNpc) ? ratio : FAR_FUTURE;
+	int tier = 2;
+	if(ratio < 1.0)
+		tier = 0;
+	else if(BarrackVoidRejuvinator_NeedsShield(entity))
+		tier = 1;
 
-	// Closest injured ally first, closest ally to overheal otherwise
+	if(!seek)
+		return BarrackVoidRejuvinator_InReach(healer, entity, VecSelfNpc) ? float(tier * 10) + ratio : FAR_FUTURE;
+
+	// Closest of the tier
 	float vecAlly[3]; WorldSpaceCenter(entity, vecAlly);
-	float distance = GetVectorDistance(vecAlly, VecSelfNpc);
-	return ratio < 1.0 ? distance : distance + 1000000.0;
+	return GetVectorDistance(vecAlly, VecSelfNpc) + float(tier) * 1000000.0;
 }
 
 static int BarrackVoidRejuvinator_FindPatient(int healer, const float VecSelfNpc[3], bool seek, int anchor, float area)
