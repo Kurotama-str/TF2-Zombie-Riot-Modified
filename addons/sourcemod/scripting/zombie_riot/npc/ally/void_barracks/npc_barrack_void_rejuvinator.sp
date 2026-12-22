@@ -133,6 +133,10 @@ public void BarrackVoidRejuvinator_ClotThink(int iNPC)
 		else if(healing)
 		{
 			float amount = float(ReturnEntityMaxHealth(npc.index)) * 0.02;
+			float cap = float(ReturnEntityMaxHealth(patient)) * 0.1;
+			if(amount > cap)
+				amount = cap;
+
 			HealEntityGlobal(npc.index, patient, amount, 1.5);
 
 			if(GetRandomFloat(0.0, 1.0) < 0.05)
