@@ -72,7 +72,7 @@ methodmap BarrackDwellerHeraldSuper < BarrackBody
 	
 	public BarrackDwellerHeraldSuper(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackDwellerHeraldSuper npc = view_as<BarrackDwellerHeraldSuper>(BarrackBody(client, vecPos, vecAng, "2200", "models/antlion_guard.mdl", STEPTYPE_DWELLER, "0.575", 10.0, "models/pickups/pickup_powerup_strength_arm.mdl"));
+		BarrackDwellerHeraldSuper npc = view_as<BarrackDwellerHeraldSuper>(BarrackBody(client, vecPos, vecAng, "2200", "models/antlion_guard.mdl", STEPTYPE_DWELLER, "0.31625", 10.0, "models/pickups/pickup_powerup_strength_arm.mdl"));
 		
 		i_NpcWeight[npc.index] = 2;
 		KillFeed_SetKillIcon(npc.index, "warrior_spirit");
@@ -173,7 +173,7 @@ public void BarrackDwellerHeraldSuper_ClotThink(int iNPC)
 			{
 				if(IsValidEnemy(npc.index, Can_I_See_Enemy(npc.index, npc.m_iTarget)))
 				{
-					npc.m_flNextRangedAttack = GameTime + (5.0 * npc.BonusFireRate);
+					npc.m_flNextRangedAttack = GameTime + (4.0 * npc.BonusFireRate);
 					npc.m_flReloadDelay = GameTime + 1.0;
 					
 					npc.AddGesture("ACT_MELEE_ATTACK1", false);

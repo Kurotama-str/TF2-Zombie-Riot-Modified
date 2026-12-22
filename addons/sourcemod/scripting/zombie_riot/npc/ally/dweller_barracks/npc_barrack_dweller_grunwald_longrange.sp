@@ -46,7 +46,7 @@ methodmap BarrackDwellerGrunwaldLongrange < BarrackBody
 	
 	public BarrackDwellerGrunwaldLongrange(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackDwellerGrunwaldLongrange npc = view_as<BarrackDwellerGrunwaldLongrange>(BarrackBody(client, vecPos, vecAng, "99", COMBINE_CUSTOM_MODEL, STEPTYPE_DWELLER, "0.575", 27.5, "models/pickups/pickup_powerup_precision.mdl"));
+		BarrackDwellerGrunwaldLongrange npc = view_as<BarrackDwellerGrunwaldLongrange>(BarrackBody(client, vecPos, vecAng, "100", COMBINE_CUSTOM_MODEL, STEPTYPE_DWELLER, "0.575", 27.5, "models/pickups/pickup_powerup_precision.mdl"));
 		
 		SetVariantInt(4);
 		AcceptEntityInput(npc.index, "SetBodyGroup");

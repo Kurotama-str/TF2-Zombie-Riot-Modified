@@ -1,0 +1,262 @@
+#pragma semicolon 1
+#pragma newdecls required
+
+static const char g_DeathSounds[][] =
+{
+	"npc/zombie/zombie_die1.wav",
+	"npc/zombie/zombie_die2.wav",
+	"npc/zombie/zombie_die3.wav"
+};
+
+static int BeamRef[MAXENTITIES];
+static int PatientRef[MAXENTITIES];
+static int BeamTarget[MAXENTITIES];
+static float PatientUntil[MAXENTITIES];
+
+void Barracks_Void_Rejuvinator_Precache()
+{
+	PrecacheSoundArray(g_DeathSounds);
+	PrecacheModel("models/player/medic.mdl");
+	PrecacheModel(LASERBEAM);
+
+	NPCData data;
+	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Expidonsan Rejuvinator");
+	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_void_rejuvinator");
+	strcopy(data.Icon, sizeof(data.Icon), "");
+	data.IconCustom = false;
+	data.Flags = 0;
+	data.Category = Type_Ally;
+	data.Func = ClotSummon;
+	NPC_Add(data);
+}
+
+static any ClotSummon(int client, float vecPos[3], float vecAng[3])
+{
+	return BarrackVoidRejuvinator(client, vecPos, vecAng);
+}
+
+methodmap BarrackVoidRejuvinator < BarrackBody
+{
+	public void PlayDeathSound()
+	{
+		EmitSoundToAll(g_DeathSounds[GetRandomInt(0, sizeof(g_DeathSounds) - 1)], this.index, SNDCHAN_VOICE, NORMAL_ZOMBIE_SOUNDLEVEL, _, NORMAL_ZOMBIE_VOLUME);
+	}
+	
+	public BarrackVoidRejuvinator(int client, float vecPos[3], float vecAng[3])
+	{
+		BarrackVoidRejuvinator npc = view_as<BarrackVoidRejuvinator>(BarrackBody(client, vecPos, vecAng, "500", "models/player/medic.mdl", STEPTYPE_NORMAL, "0.575", _, "models/pickups/pickup_powerup_supernova.mdl"));
+
+		i_NpcWeight[npc.index] = 1;
+		KillFeed_SetKillIcon(npc.index, "kritzkrieg");
+
+		npc.m_iBleedType = BLEEDTYPE_VOID;
+
+		func_NPCOnTakeDamage[npc.index] = BarrackBody_OnTakeDamage;
+		func_NPCDeath[npc.index] = BarrackVoidRejuvinator_NPCDeath;
+		func_NPCThink[npc.index] = BarrackVoidRejuvinator_ClotThink;
+
+		npc.m_flSpeed = 300.0;
+
+		npc.m_iWearable1 = npc.EquipItem("head", "models/weapons/c_models/c_proto_backpack/c_proto_backpack.mdl");
+		npc.m_iWearable2 = npc.EquipItem("head", "models/workshop/player/items/medic/robo_medic_physician_mask/robo_medic_physician_mask.mdl");
+		npc.m_iWearable3 = npc.EquipItem("head", "models/weapons/c_models/c_proto_medigun/c_proto_medigun.mdl");
+		npc.m_iWearable4 = npc.EquipItem("head", "models/workshop/player/items/pyro/robo_pyro_electric_escorter/robo_pyro_electric_escorter.mdl");
+		npc.m_iWearable5 = npc.EquipItem("head", "models/workshop/player/items/medic/sf14_medic_kriegsmaschine_9000/sf14_medic_kriegsmaschine_9000.mdl");
+
+		SetEntProp(npc.index, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.index, 200, 0, 200, 255);
+		SetEntProp(npc.m_iWearable1, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.m_iWearable1, 200, 0, 200, 255);
+		SetEntProp(npc.m_iWearable2, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.m_iWearable2, 200, 0, 200, 255);
+		SetEntProp(npc.m_iWearable3, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.m_iWearable3, 200, 0, 200, 255);
+		SetEntProp(npc.m_iWearable4, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.m_iWearable4, 200, 0, 200, 255);
+		SetEntProp(npc.m_iWearable5, Prop_Send, "m_nSkin", 1);
+		SetEntityRenderColor(npc.m_iWearable5, 200, 0, 200, 255);
+
+		BeamRef[npc.index] = INVALID_ENT_REFERENCE;
+		PatientRef[npc.index] = INVALID_ENT_REFERENCE;
+		BeamTarget[npc.index] = INVALID_ENT_REFERENCE;
+
+		return npc;
+	}
+}
+
+public void BarrackVoidRejuvinator_ClotThink(int iNPC)
+{
+	BarrackVoidRejuvinator npc = view_as<BarrackVoidRejuvinator>(iNPC);
+	float GameTime = GetGameTime(iNPC);
+	if(BarrackBody_ThinkStart(npc.index, GameTime))
+	{
+		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime, true);
+
+		int command = Command_Aggressive;
+		if(client)
+			command = npc.CmdOverride == Command_Default ? Building_GetFollowerCommand(client) : npc.CmdOverride;
+
+		// Commands that walk up to patients, the others only heal what is already in reach
+		bool seek = command == Command_Aggressive || command == Command_Defensive || command == Command_DefensivePlayer;
+
+		int anchor;
+		float area;
+		if(client && command == Command_Defensive)
+		{
+			anchor = Building_GetFollowerEntity(client);
+			area = 900.0;
+		}
+		else if(client && (command == Command_DefensivePlayer || command == Command_RetreatPlayer))
+		{
+			anchor = client;
+			area = 400.0;
+		}
+
+		float VecSelfNpc[3]; WorldSpaceCenter(npc.index, VecSelfNpc);
+
+		int patient = EntRefToEntIndex(PatientRef[npc.index]);
+		if(patient <= 0 || PatientUntil[npc.index] < GameTime || !BarrackVoidRejuvinator_Eligible(npc.index, patient, anchor, area)
+		 || (!seek && !BarrackVoidRejuvinator_InReach(npc.index, patient, VecSelfNpc)))
+		{
+			patient = BarrackVoidRejuvinator_FindPatient(npc.index, VecSelfNpc, seek, anchor, area);
+			PatientRef[npc.index] = patient ? EntIndexToEntRef(patient) : INVALID_ENT_REFERENCE;
+			PatientUntil[npc.index] = GameTime + 3.0;
+		}
+
+		bool healing = patient && BarrackVoidRejuvinator_InReach(npc.index, patient, VecSelfNpc);
+		if(healing)
+		{
+			float amount = float(ReturnEntityMaxHealth(npc.index)) * 0.02;
+			HealEntityGlobal(npc.index, patient, amount, 1.5);
+
+			if(GetRandomFloat(0.0, 1.0) < 0.05)
+				BarracksVoid_Shield(patient, 1);
+		}
+		BarrackVoidRejuvinator_Beam(npc, healing ? patient : 0);
+
+		npc.m_iTargetRally = 0;
+		if(seek && patient)
+		{
+			float vecPatient[3]; WorldSpaceCenter(patient, vecPatient);
+			if(!healing || GetVectorDistance(vecPatient, VecSelfNpc, true) > (250.0 * 250.0))
+				npc.m_iTargetRally = patient;
+		}
+
+		BarrackBody_ThinkMove(npc.index, 305.0, "ACT_MP_STAND_SECONDARY", "ACT_MP_RUN_SECONDARY");
+	}
+}
+
+static float BarrackVoidRejuvinator_HealthRatio(int entity)
+{
+	return float(GetEntProp(entity, Prop_Data, "m_iHealth")) / float(ReturnEntityMaxHealth(entity));
+}
+
+static bool BarrackVoidRejuvinator_NeedsHeal(int healer, int entity)
+{
+	if(entity == healer || !IsValidEntity(entity) || GetTeam(entity) != TFTeam_Red)
+		return false;
+
+	if(entity <= MaxClients)
+	{
+		if(!IsClientInGame(entity) || !IsPlayerAlive(entity) || dieingstate[entity] > 0 || TeutonType[entity] != TEUTON_NONE)
+			return false;
+	}
+	else if(!b_ThisWasAnNpc[entity] || b_NpcHasDied[entity] || i_NpcIsABuilding[entity] || b_ThisEntityIgnored[entity])
+	{
+		return false;
+	}
+
+	return BarrackVoidRejuvinator_HealthRatio(entity) < 1.49;
+}
+
+static bool BarrackVoidRejuvinator_Eligible(int healer, int entity, int anchor, float area)
+{
+	if(!BarrackVoidRejuvinator_NeedsHeal(healer, entity))
+		return false;
+
+	if(!anchor || entity == anchor)
+		return true;
+
+	float vecAlly[3]; WorldSpaceCenter(entity, vecAlly);
+	float vecAnchor[3]; WorldSpaceCenter(anchor, vecAnchor);
+	return GetVectorDistance(vecAlly, vecAnchor, true) < (area * area);
+}
+
+static bool BarrackVoidRejuvinator_InReach(int healer, int entity, const float VecSelfNpc[3])
+{
+	float vecAlly[3]; WorldSpaceCenter(entity, vecAlly);
+	return GetVectorDistance(vecAlly, VecSelfNpc, true) < 160000.0 && Can_I_See_Enemy_Only(healer, entity);
+}
+
+static float BarrackVoidRejuvinator_Score(int healer, int entity, const float VecSelfNpc[3], bool seek, int anchor, float area)
+{
+	if(!BarrackVoidRejuvinator_Eligible(healer, entity, anchor, area))
+		return FAR_FUTURE;
+
+	float ratio = BarrackVoidRejuvinator_HealthRatio(entity);
+	if(!seek)
+		return BarrackVoidRejuvinator_InReach(healer, entity, VecSelfNpc) ? ratio : FAR_FUTURE;
+
+	// Closest injured ally first, closest ally to overheal otherwise
+	float vecAlly[3]; WorldSpaceCenter(entity, vecAlly);
+	float distance = GetVectorDistance(vecAlly, VecSelfNpc);
+	return ratio < 1.0 ? distance : distance + 1000000.0;
+}
+
+static int BarrackVoidRejuvinator_FindPatient(int healer, const float VecSelfNpc[3], bool seek, int anchor, float area)
+{
+	float lowest = FAR_FUTURE;
+	int best;
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client))
+			continue;
+
+		float score = BarrackVoidRejuvinator_Score(healer, client, VecSelfNpc, seek, anchor, area);
+		if(score < lowest)
+		{
+			lowest = score;
+			best = client;
+		}
+	}
+
+	int ally, a;
+	while((ally = FindEntityByNPC(a)) != -1)
+	{
+		float score = BarrackVoidRejuvinator_Score(healer, ally, VecSelfNpc, seek, anchor, area);
+		if(score < lowest)
+		{
+			lowest = score;
+			best = ally;
+		}
+	}
+
+	return best;
+}
+
+static void BarrackVoidRejuvinator_Beam(BarrackVoidRejuvinator npc, int patient)
+{
+	int ref = patient ? EntIndexToEntRef(patient) : INVALID_ENT_REFERENCE;
+	if(ref == BeamTarget[npc.index] && (!patient || IsValidEntity(BeamRef[npc.index])))
+		return;
+
+	if(IsValidEntity(BeamRef[npc.index]))
+		RemoveEntity(EntRefToEntIndex(BeamRef[npc.index]));
+
+	BeamRef[npc.index] = INVALID_ENT_REFERENCE;
+	BeamTarget[npc.index] = ref;
+
+	if(patient)
+	{
+		int beam = ConnectWithBeam(npc.m_iWearable3, patient, 125, 0, 125, 3.0, 3.0, 1.35, LASERBEAM);
+		BeamRef[npc.index] = EntIndexToEntRef(beam);
+	}
+}
+
+void BarrackVoidRejuvinator_NPCDeath(int entity)
+{
+	BarrackVoidRejuvinator npc = view_as<BarrackVoidRejuvinator>(entity);
+	BarrackVoidRejuvinator_Beam(npc, 0);
+	BarrackBody_NPCDeath(npc.index);
+}
