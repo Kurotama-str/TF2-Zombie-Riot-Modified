@@ -8,7 +8,7 @@ void BarracksVoid_Infect(int unit, int target, float damage, float chance)
 
 	BarrackBody npc = view_as<BarrackBody>(unit);
 	int client = GetClientOfUserId(npc.OwnerUserId);
-	Elemental_AddVoidDamage(target, client ? client : unit, RoundToCeil(damage * 2.0), true, false, true);
+	Elemental_AddVoidDamage(target, client ? client : unit, RoundToCeil(damage), true, false, true);
 }
 
 bool BarracksVoid_Killed(int target)

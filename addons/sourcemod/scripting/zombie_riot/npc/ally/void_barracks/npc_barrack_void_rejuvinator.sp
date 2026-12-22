@@ -12,6 +12,8 @@ static int BeamRef[MAXENTITIES];
 static int PatientRef[MAXENTITIES];
 static int BeamTarget[MAXENTITIES];
 static float PatientUntil[MAXENTITIES];
+static float ReviveProgress[MAXENTITIES];
+static float LastHoldTime[MAXENTITIES];
 
 void Barracks_Void_Rejuvinator_Precache()
 {
@@ -44,7 +46,7 @@ methodmap BarrackVoidRejuvinator < BarrackBody
 	
 	public BarrackVoidRejuvinator(int client, float vecPos[3], float vecAng[3])
 	{
-		BarrackVoidRejuvinator npc = view_as<BarrackVoidRejuvinator>(BarrackBody(client, vecPos, vecAng, "500", "models/player/medic.mdl", STEPTYPE_NORMAL, "0.575", _, "models/pickups/pickup_powerup_supernova.mdl"));
+		BarrackVoidRejuvinator npc = view_as<BarrackVoidRejuvinator>(BarrackBody(client, vecPos, vecAng, "400", "models/player/medic.mdl", STEPTYPE_NORMAL, "0.575", _, "models/pickups/pickup_powerup_supernova.mdl"));
 
 		i_NpcWeight[npc.index] = 1;
 		KillFeed_SetKillIcon(npc.index, "kritzkrieg");
@@ -124,7 +126,11 @@ public void BarrackVoidRejuvinator_ClotThink(int iNPC)
 		}
 
 		bool healing = patient && BarrackVoidRejuvinator_InReach(npc.index, patient, VecSelfNpc);
-		if(healing)
+		if(healing && BarrackVoidRejuvinator_IsDowned(patient))
+		{
+			BarrackVoidRejuvinator_Hold(npc.index, patient, GameTime);
+		}
+		else if(healing)
 		{
 			float amount = float(ReturnEntityMaxHealth(npc.index)) * 0.02;
 			HealEntityGlobal(npc.index, patient, amount, 1.5);
@@ -151,6 +157,42 @@ static float BarrackVoidRejuvinator_HealthRatio(int entity)
 	return float(GetEntProp(entity, Prop_Data, "m_iHealth")) / float(ReturnEntityMaxHealth(entity));
 }
 
+static bool BarrackVoidRejuvinator_IsDowned(int entity)
+{
+	if(entity <= MaxClients)
+		return dieingstate[entity] > 0;
+
+	return Citizen_ThatIsDowned(entity);
+}
+
+// Pauses a downed player's bleedout, slowly revives a downed rebel
+static void BarrackVoidRejuvinator_Hold(int healer, int patient, float GameTime)
+{
+	if(patient <= MaxClients)
+	{
+		f_DisableDyingTimer[patient] = GetGameTime() + 0.15;
+		return;
+	}
+
+	// 250 revive ticks in 30 seconds, counting what rebels already revive on their own (~6.67/s until 50 left)
+	float rate = 250.0 / 30.0;
+	if(b_IsAloneOnServer || view_as<Citizen>(patient).m_iReviveTicks > 50)
+		rate -= 1.0 / 0.15;
+
+	float delta = GameTime - LastHoldTime[healer];
+	LastHoldTime[healer] = GameTime;
+	if(delta > 0.2)
+		return;
+
+	ReviveProgress[healer] += rate * delta;
+	int ticks = RoundToFloor(ReviveProgress[healer]);
+	if(ticks > 0)
+	{
+		ReviveProgress[healer] -= float(ticks);
+		Citizen_ReviveTicks(patient, ticks, patient);
+	}
+}
+
 static bool BarrackVoidRejuvinator_NeedsHeal(int healer, int entity)
 {
 	if(entity == healer || !IsValidEntity(entity) || GetTeam(entity) != TFTeam_Red)
@@ -158,12 +200,24 @@ static bool BarrackVoidRejuvinator_NeedsHeal(int healer, int entity)
 
 	if(entity <= MaxClients)
 	{
-		if(!IsClientInGame(entity) || !IsPlayerAlive(entity) || dieingstate[entity] > 0 || TeutonType[entity] != TEUTON_NONE)
+		if(!IsClientInGame(entity) || !IsPlayerAlive(entity) || TeutonType[entity] != TEUTON_NONE)
 			return false;
+
+		// Left for dead revives on its own, FAR_FUTURE means bleedout is already frozen
+		if(dieingstate[entity] > 0)
+			return !b_LeftForDead[entity] && f_DisableDyingTimer[entity] != FAR_FUTURE;
 	}
-	else if(!b_ThisWasAnNpc[entity] || b_NpcHasDied[entity] || i_NpcIsABuilding[entity] || b_ThisEntityIgnored[entity])
+	else
 	{
-		return false;
+		if(!b_ThisWasAnNpc[entity] || b_NpcHasDied[entity] || i_NpcIsABuilding[entity])
+			return false;
+
+		// 2 is dead, only 1 can be revived
+		if(Citizen_ThatIsDowned(entity))
+			return view_as<Citizen>(entity).m_nDowned == 1;
+
+		if(b_ThisEntityIgnored[entity])
+			return false;
 	}
 
 	return BarrackVoidRejuvinator_HealthRatio(entity) < 1.49 || BarrackVoidRejuvinator_NeedsShield(entity);
@@ -198,10 +252,12 @@ static float BarrackVoidRejuvinator_Score(int healer, int entity, const float Ve
 	if(!BarrackVoidRejuvinator_Eligible(healer, entity, anchor, area))
 		return FAR_FUTURE;
 
-	// Injured allies first, then unshielded ones, then those only left to overheal
+	// Downed allies first, then injured, then unshielded ones, then those only left to overheal
 	float ratio = BarrackVoidRejuvinator_HealthRatio(entity);
 	int tier = 2;
-	if(ratio < 1.0)
+	if(BarrackVoidRejuvinator_IsDowned(entity))
+		tier = -1;
+	else if(ratio < 1.0)
 		tier = 0;
 	else if(BarrackVoidRejuvinator_NeedsShield(entity))
 		tier = 1;

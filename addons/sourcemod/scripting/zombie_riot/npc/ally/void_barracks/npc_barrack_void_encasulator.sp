@@ -145,7 +145,7 @@ public void BarrackVoidEncasulator_ClotThink(int iNPC)
 								npc.PlayMeleeHitSound();
 
 								if(!b_thisNpcIsABoss[target] && !b_thisNpcIsARaid[target] && GetRandomFloat(0.0, 1.0) < 0.05)
-									FreezeNpcInTime(target, 0.5);
+									FreezeNpcInTime(target, 1.0);
 							}
 						}
 						delete swingTrace;
