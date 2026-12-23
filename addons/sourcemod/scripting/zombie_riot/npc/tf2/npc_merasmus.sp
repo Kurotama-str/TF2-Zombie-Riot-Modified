@@ -4,6 +4,7 @@
 #define MERASMUS_MODEL			"models/bots/merasmus/merasmus.mdl"
 #define MERASMUS_BOMB_MODEL		"models/props_lakeside_event/bomb_temp.mdl"
 #define MERASMUS_BOMBHAT_MODEL	"models/props_lakeside_event/bomb_temp_hat.mdl"
+#define MERASMUS_BEEP_SOUND		"buttons/button17.wav"
 
 #define MERASMUS_SPEED				330.0
 #define MERASMUS_RAID_TIME			200.0
@@ -14,7 +15,7 @@
 #define MERASMUS_BURN_TIME			5.0
 #define MERASMUS_BOMB_DAMAGE		25.0
 #define MERASMUS_BOMB_RADIUS		200.0	//Head bombs
-#define MERASMUS_VOLLEY_RADIUS		300.0
+#define MERASMUS_VOLLEY_RADIUS		280.0
 #define MERASMUS_BOMB_FUSE			3.0
 #define MERASMUS_VOLLEY_COUNT		6
 #define MERASMUS_VOLLEY_COOLDOWN	5.0
@@ -74,6 +75,10 @@ static int i_PropBoss[MAXENTITIES];
 static int i_PropOutcome[MAXENTITIES];
 static int i_HatRef[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
 static int i_HatBoss[MAXPLAYERS + 1];
+static int i_HatParent[MAXPLAYERS + 1];
+static int i_HatParentModel[MAXPLAYERS + 1];
+static float f_HatNextBeep[MAXPLAYERS + 1];
+static int i_HatSecondShown[MAXPLAYERS + 1];
 static float f_HatExplodeTime[MAXPLAYERS + 1];
 
 enum
@@ -113,6 +118,7 @@ static void ClotPrecache()
 	PrecacheModel(MERASMUS_MODEL);
 	PrecacheModel(MERASMUS_BOMB_MODEL);
 	PrecacheModel(MERASMUS_BOMBHAT_MODEL);
+	PrecacheSound(MERASMUS_BEEP_SOUND);
 	for(int i; i < sizeof(g_PropModels); i++)
 	{
 		PrecacheModel(g_PropModels[i]);
@@ -176,7 +182,7 @@ static float Merasmus_EarlyMulti()
 	return multi;
 }
 
-//fast_fusion.cfg health (45k, 230k, 1m, 5m at waves 10 to 40) with 50% more
+//fast_fusion.cfg health (45k, 230k, 1m, 5m at waves 10 to 40) with 25% more
 static int Merasmus_Health(float wave)
 {
 	float health;
@@ -187,7 +193,7 @@ static int Merasmus_Health(float wave)
 	else
 		health = 1000000.0 * Pow(5.0, (wave - 30.0) / 10.0);
 
-	return RoundToNearest(health * 1.5 * Merasmus_EarlyMulti() * MultiGlobalHealthBoss);
+	return RoundToNearest(health * 1.25 * Merasmus_EarlyMulti() * MultiGlobalHealthBoss);
 }
 
 static float Merasmus_Scaling(float wave)
@@ -237,7 +243,8 @@ methodmap Merasmus < CClotBody
 		npc.m_bDissapearOnDeath = true;
 		npc.m_bThisNpcIsABoss = true;
 		b_thisNpcIsARaid[npc.index] = true;
-		f_ExplodeDamageVulnerabilityNpc[npc.index] = 0.7;
+		npc.m_flMeleeArmor = 0.95;
+		npc.m_flRangedArmor = 0.7;
 
 		func_NPCDeath[npc.index] = view_as<Function>(Merasmus_NPCDeath);
 		func_NPCOnTakeDamage[npc.index] = view_as<Function>(Merasmus_OnTakeDamage);
@@ -608,6 +615,33 @@ static bool Merasmus_ValidPlayer(int client)
 	return IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && TeutonType[client] == TEUTON_NONE && dieingstate[client] == 0;
 }
 
+//ZR shows a bonemerged wearable instead of the real player model, and replaces it on weapon switch
+static int Merasmus_HatParent(int client)
+{
+	int wearable = EntRefToEntIndex(i_Viewmodel_PlayerModel[client]);
+	return IsValidEntity(wearable) ? wearable : client;
+}
+
+static void Merasmus_AttachHat(int client)
+{
+	int hat = CreateEntityByName("prop_dynamic_override");
+	if(!IsValidEntity(hat))
+		return;
+
+	int parent = Merasmus_HatParent(client);
+	DispatchKeyValue(hat, "model", MERASMUS_BOMBHAT_MODEL);
+	DispatchKeyValue(hat, "solid", "0");
+	DispatchSpawn(hat);
+	SetVariantString("!activator");
+	AcceptEntityInput(hat, "SetParent", parent);
+	SetVariantString("head");
+	AcceptEntityInput(hat, "SetParentAttachment", parent);
+
+	i_HatRef[client] = EntIndexToEntRef(hat);
+	i_HatParent[client] = EntIndexToEntRef(parent);
+	i_HatParentModel[client] = GetEntProp(parent, Prop_Send, "m_nModelIndex");
+}
+
 static void Merasmus_GiveHeadBombs(Merasmus npc)
 {
 	int players[MAXPLAYERS], count;
@@ -625,21 +659,14 @@ static void Merasmus_GiveHeadBombs(Merasmus npc)
 		players[choose] = players[--count];
 		amount--;
 
-		int hat = CreateEntityByName("prop_dynamic_override");
-		if(!IsValidEntity(hat))
+		Merasmus_AttachHat(client);
+		if(i_HatRef[client] == INVALID_ENT_REFERENCE)
 			continue;
 
-		DispatchKeyValue(hat, "model", MERASMUS_BOMBHAT_MODEL);
-		DispatchKeyValue(hat, "solid", "0");
-		DispatchSpawn(hat);
-		SetVariantString("!activator");
-		AcceptEntityInput(hat, "SetParent", client);
-		SetVariantString("head");
-		AcceptEntityInput(hat, "SetParentAttachment", client);
-
-		i_HatRef[client] = EntIndexToEntRef(hat);
 		i_HatBoss[client] = EntIndexToEntRef(npc.index);
 		f_HatExplodeTime[client] = GetGameTime() + MERASMUS_HEADBOMB_TIME;
+		f_HatNextBeep[client] = 0.0;
+		i_HatSecondShown[client] = 0;
 		PrintCenterText(client, "You have a bomb on your head! Touch Merasmus!");
 	}
 }
@@ -665,6 +692,28 @@ static void Merasmus_HeadBombThink(Merasmus npc)
 		{
 			Merasmus_RemoveHat(client);
 			continue;
+		}
+
+		int parent = Merasmus_HatParent(client);
+		if(!IsValidEntity(EntRefToEntIndex(i_HatRef[client])) || EntIndexToEntRef(parent) != i_HatParent[client] || GetEntProp(parent, Prop_Send, "m_nModelIndex") != i_HatParentModel[client])
+		{
+			Merasmus_RemoveHat(client);
+			Merasmus_AttachHat(client);
+		}
+
+		//Beeps speed up at 5 and 3 seconds left
+		float timeLeft = f_HatExplodeTime[client] - GetGameTime();
+		if(timeLeft > 0.0 && f_HatNextBeep[client] <= GetGameTime())
+		{
+			f_HatNextBeep[client] = GetGameTime() + (timeLeft > 5.0 ? 1.0 : (timeLeft > 3.0 ? 0.5 : 0.25));
+			EmitSoundToAll(MERASMUS_BEEP_SOUND, client, _, _, _, _, timeLeft > 3.0 ? 100 : 130);
+		}
+
+		int secondsLeft = RoundToCeil(timeLeft);
+		if(secondsLeft > 0 && secondsLeft <= 10 && secondsLeft != i_HatSecondShown[client])
+		{
+			i_HatSecondShown[client] = secondsLeft;
+			PrintCenterText(client, "Bomb: %is", secondsLeft);
 		}
 
 		float pos[3];
@@ -836,6 +885,10 @@ static Action Merasmus_OnTakeDamage(int victim, int &attacker, int &inflictor, f
 
 	if(f_MerasmusStunnedUntil[npc.index] > GetGameTime())
 		damage *= 1.5;
+
+	//Armor values below 1.0 never touch true damage, so this is its own multiplier
+	if(damagetype & DMG_TRUEDAMAGE)
+		damage *= 1.05;
 
 	if(npc.m_flHeadshotCooldown < GetGameTime(npc.index))
 	{
