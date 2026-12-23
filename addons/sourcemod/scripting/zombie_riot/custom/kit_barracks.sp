@@ -78,7 +78,7 @@ void PrecacheBarracksMusic()
 {
 	if(!BR_Precached)
 	{
-		PrecacheSoundCustom("#zombiesurvival/medieval_raid/god_alaxios_2.mp3", _, 1);
+		PrecacheSoundCustom("#zombiesurvival/medieval_raid/kazimierz_boss.mp3", _, 1);
 		BR_Precached = true;
 	} 
 }
