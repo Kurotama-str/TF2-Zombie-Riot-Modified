@@ -829,6 +829,7 @@ void ZR_PluginStart()
 	RegAdminCmd("sm_give_xp", Command_GiveXp, ADMFLAG_ROOT, "Give XP to the Person");
 	RegAdminCmd("sm_set_xp", Command_SetXp, ADMFLAG_ROOT, "Set XP to the Person");
 	RegAdminCmd("sm_give_cash_all", Command_GiveCashAll, ADMFLAG_ROOT, "Give Cash to All");
+	RegAdminCmd("sm_steal_merasmoney", Command_StealMerasmoney, ADMFLAG_ROOT, "Give cash to all, may anger Merasmus");
 	RegAdminCmd("sm_tutorial_test", Command_TestTutorial, ADMFLAG_ROOT, "Test The Tutorial");			//DEBUG
 	RegAdminCmd("sm_give_dialog", Command_GiveDialogBox, ADMFLAG_ROOT, "Give a dialog box");			//DEBUG
 	RegAdminCmd("sm_afk_knight", Command_AFKKnight, ADMFLAG_ROOT, "BRB GONNA MURDER MY MOM'S DISHES");	//DEBUG
@@ -2237,7 +2238,7 @@ void CheckLastMannStanding(int killed)
 }
 void CheckAlivePlayers(int killed=0, int Hurtviasdkhook = 0, bool TestLastman = false, bool CheckDownedState = false)
 {
-	if(!Waves_Started() || Waves_InSetup() || GameRules_GetRoundState() != RoundState_ZombieRiot || Dungeon_CanRespawn() || Arena_Mode())
+	if(!Waves_Started() || (Waves_InSetup() && !Merasmus_Active()) || (GameRules_GetRoundState() != RoundState_ZombieRiot && !Merasmus_Active()) || Dungeon_CanRespawn() || Arena_Mode())
 	{
 		//This is player check in setup rounds or in stuff that truly should never call lastman
 		Music_EndLastmann();

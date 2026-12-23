@@ -8504,4 +8504,12 @@
 		"en"	"A medieval brawler, now afflicted by chaos.\n-Attacks inflict chaos elemental damage."
 		"ko" 	"혼돈에 침식당한 중세 싸움꾼입니다.\n-적중 시 혼돈 원소 피해 부여"
 	}
+	"Merasmus"
+	{
+		"en"	"Merasmus"
+	}
+	"Merasmus Prop"
+	{
+		"en"	"Merasmus Prop"
+	}
 }

@@ -2373,7 +2373,7 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 			f_OneShotProtectionTimer[victim] = GameTime + 60.0; // 60 second cooldown
 			if(!LastMann)
 			{
-				if(!Arena_Mode() && !PlayersLeftAlive(victim) && GameRules_GetRoundState() == RoundState_ZombieRiot)
+				if(!Arena_Mode() && !PlayersLeftAlive(victim) && (GameRules_GetRoundState() == RoundState_ZombieRiot || Merasmus_Active()))
 				{
 					if(b_IsAloneOnServer)
 						i_AmountDowned[victim] = 999;
@@ -2404,7 +2404,7 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 				Attributes_OnKill(victim, attacker, weapon);
 				Npc_WeaponOnKillDo(victim, attacker, weapon);
 			}
-			if(!Arena_Mode() && !PlayersLeftAlive(victim) && !SpecterCheckIfAutoRevive(victim) && GameRules_GetRoundState() == RoundState_ZombieRiot)
+			if(!Arena_Mode() && !PlayersLeftAlive(victim) && !SpecterCheckIfAutoRevive(victim) && (GameRules_GetRoundState() == RoundState_ZombieRiot || Merasmus_Active()))
 			{
 				// Trigger lastman
 				CheckAlivePlayers(_, victim);
@@ -2446,7 +2446,7 @@ public Action Player_OnTakeDamageAlive_DeathCheck(int victim, int &attacker, int
 				
 				ApplyRapidSuturing(victim);
 				ExtinguishTargetDebuff(victim);
-				if(!Waves_InSetup() || Dungeon_Started())
+				if(!Waves_InSetup() || Dungeon_Started() || Merasmus_Active())
 					i_AmountDowned[victim]++;
 				
 				if(Rogue_Rift_VialityThing())

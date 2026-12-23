@@ -463,6 +463,7 @@ void NPC_ConfigSetup()
 	//Special.
 	Twirl_OnMapStart_NPC();
 	Magia_Anchor_OnMapStart_NPC();
+	Merasmus_OnMapStart_NPC();
 	Ruina_Storm_Weaver_MapStart();
 	Ruina_Storm_Weaver_Mid_MapStart();
 
@@ -2263,6 +2264,7 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/expidonsa/npc_speedus_adivus.sp"
 #include "npc/expidonsa/npc_anfuhrer_eisenhard.sp"
 #include "npc/raidmode_bosses/npc_sensal.sp"
+#include "npc/tf2/npc_merasmus.sp"
 #include "npc/raidmode_bosses/npc_sensal_crystal_targeter.sp"
 
 #include "npc/ally/npc_vip_building.sp"
