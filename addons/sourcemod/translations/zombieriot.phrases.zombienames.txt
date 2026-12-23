@@ -8512,4 +8512,12 @@
     {
         "en"    "Upgrade your Building!\nBuy builder upgrades to get tokens.\nPress {yellow}(R)/(E) {green}on your building to open the menu.\nSome buildings have different pathing restrictions."
     }
+	"Merasmus"
+	{
+		"en"	"Merasmus"
+	}
+	"Merasmus Prop"
+	{
+		"en"	"Merasmus Prop"
+	}
 }
