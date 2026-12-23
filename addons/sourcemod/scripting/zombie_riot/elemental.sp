@@ -475,6 +475,20 @@ void Elemental_AddNervousDamage(int victim, int attacker, int damagebase, bool s
 	}
 }
 
+//Void barracks units and their commander take no void damage, so they can't be warped either
+static bool Elemental_VoidFaction(int entity)
+{
+	if(entity <= MaxClients)
+		return BarracksFloor_Active(entity, Void_Lightened);
+
+	if(!b_ThisWasAnNpc[entity] || GetTeam(entity) != TFTeam_Red)
+		return false;
+
+	char plugin[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], plugin, sizeof(plugin));
+	return StrContains(plugin, "npc_barrack_void_") == 0;
+}
+
 void Elemental_AddChaosDamage(int victim, int attacker, int damagebase, bool sound = true, bool ignoreArmor = false)
 {
 	if(i_IsVehicle[victim])
@@ -579,7 +593,7 @@ void Elemental_AddChaosDamage(int victim, int attacker, int damagebase, bool sou
 		if(attacker > MaxClients || Arena_Mode() || Elemental_GetDamage(victim, Element_Warped) > 0)
 		{
 			// Element mixing into Warped
-			if(view_as<CClotBody>(victim).m_iBleedType == BLEEDTYPE_VOID || GetEntPropFloat(victim, Prop_Data, "m_flElementRes", Element_Void) > 0.4 || Elemental_GetDamage(victim, Element_Void) > 0 || Elemental_GetDamage(victim, Element_Warped) > 0)
+			if(!Elemental_VoidFaction(victim) && (view_as<CClotBody>(victim).m_iBleedType == BLEEDTYPE_VOID || GetEntPropFloat(victim, Prop_Data, "m_flElementRes", Element_Void) > 0.4 || Elemental_GetDamage(victim, Element_Void) > 0 || Elemental_GetDamage(victim, Element_Warped) > 0))
 			{
 				Elemental_AddWarpedDamage(victim, attacker, damagebase, sound, ignoreArmor);
 				return;
@@ -637,6 +651,8 @@ void Elemental_AddVoidDamage(int victim, int attacker, int damagebase, bool soun
 	if(npc.m_iBleedType == BLEEDTYPE_UMBRAL)
 		return;
 	if(b_NpcIsInvulnerable[victim])
+		return;
+	if(Elemental_VoidFaction(victim))
 		return;
 	int damage = RoundFloat(damagebase * fl_Extra_Damage[attacker]);
 	if(NpcStats_ElementalAmp(victim))
@@ -1546,6 +1562,9 @@ void Elemental_AddWarpedDamage(int victim, int attacker, int damagebase, bool so
 	//umbrals are immune
 	CClotBody npc = view_as<CClotBody>(victim);
 	if(npc.m_iBleedType == BLEEDTYPE_UMBRAL)
+		return;
+
+	if(Elemental_VoidFaction(victim))
 		return;
 	
 	int damage = trueDmg ? damagebase : RoundFloat(damagebase * fl_Extra_Damage[attacker]);
