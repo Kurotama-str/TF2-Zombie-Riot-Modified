@@ -29,7 +29,7 @@ void Barracks_Void_Fortifier_Precache()
 	PrecacheModel("models/player/heavy.mdl");
 
 	NPCData data;
-	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Expidonsan Fortifier");
+	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Fortifier");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_void_fortifier");
 	strcopy(data.Icon, sizeof(data.Icon), "");
 	data.IconCustom = false;

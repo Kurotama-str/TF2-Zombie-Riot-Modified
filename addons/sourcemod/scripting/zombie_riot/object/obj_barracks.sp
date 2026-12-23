@@ -1311,6 +1311,13 @@ void Barracks_BuildingThink(int entity)
 		SetEntPropVector(npc.index, Prop_Send, "m_vecMaxs", maxbounds);
 		b_Anger[npc.index] = true;
 	}
+	// Transforming while on a back leaves the wrong scale once put down
+	if(EntRefToEntIndex(Building_Mounted[entity]) <= 0)
+	{
+		float scale = CivType[client] == Dweller_Claws ? SUMMONER_MODEL_4_SCALE : 0.11 * 0.75;
+		if(FloatAbs(GetEntPropFloat(entity, Prop_Send, "m_flModelScale") - scale) > 0.0005)
+			SetEntPropFloat(entity, Prop_Send, "m_flModelScale", scale);
+	}
 	float MinimumDistance = 60.0;
 
 	if(i_NormalBarracks_HexBarracksUpgrades[client] & ZR_BARRACKS_UPGRADES_MURDERHOLES)

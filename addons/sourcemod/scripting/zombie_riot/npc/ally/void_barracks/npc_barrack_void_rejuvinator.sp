@@ -22,7 +22,7 @@ void Barracks_Void_Rejuvinator_Precache()
 	PrecacheModel(LASERBEAM);
 
 	NPCData data;
-	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Expidonsan Rejuvinator");
+	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Rejuvinator");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_void_rejuvinator");
 	strcopy(data.Icon, sizeof(data.Icon), "");
 	data.IconCustom = false;

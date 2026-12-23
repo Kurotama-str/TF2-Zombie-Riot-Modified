@@ -2911,21 +2911,21 @@
 	{
 		"en"		"Melee debuffer. Rarely stuns its target."
 	}
-	"Barracks Voided Expidonsan Fortifier Desc"
+	"Barracks Voided Fortifier Desc"
 	{
 		"en"		"Melee support. Kills may armour nearby allies or damage nearby enemies."
 	}
-	"Barracks Voided Expidonsan Cleaner Desc"
+	"Barracks Voided Cleaner Desc"
 	{
 		"en"		"Short range piercing support. Kills cleanse and armour nearby allies."
 	}
-	"Barracks Voided Expidonsan Rejuvinator Desc"
+	"Barracks Voided Rejuvinator Desc"
 	{
 		"en"		"Healer. Cannot attack, sometimes shields its patient."
 	}
 	"Barracks Speechless Desc"
 	{
-		"en"		"Super unit. Gains shields and explodes on kill, revives after a delay if it falls."
+		"en"		"Super unit. Sometimes gains shields when fighting, explodes on kill, revives after a delay if it falls."
 	}
 	"Barracks Holy Knight Desc"
 	{

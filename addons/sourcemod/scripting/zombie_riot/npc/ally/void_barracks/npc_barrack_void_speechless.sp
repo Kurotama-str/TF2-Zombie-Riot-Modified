@@ -23,6 +23,7 @@ static const char g_MeleeHitSounds[][] =
 static int WeakRef[MAXENTITIES];
 static float Revive[MAXENTITIES];
 static bool IsDowned[MAXENTITIES];
+static int ExplodeHits[MAXENTITIES];
 
 void Barracks_Void_Speechless_Precache()
 {
@@ -156,6 +157,9 @@ public void BarrackVoidSpeechless_ClotThink(int iNPC)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 8000.0, 0);
 								BarracksVoid_Infect(npc.index, target, damage, 0.4);
+								if(GetRandomFloat(0.0, 1.0) < (HasSpecificBuff(target, "Marked") ? 0.5 : 0.25))
+									BarracksVoid_Shield(npc.index, 3);
+
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 
@@ -163,7 +167,8 @@ public void BarrackVoidSpeechless_ClotThink(int iNPC)
 								{
 									BarracksVoid_Shield(npc.index, 3);
 									int owner = GetClientOfUserId(npc.OwnerUserId);
-									Explode_Logic_Custom(Barracks_UnitExtraDamageCalc(npc.index, owner, 20000.0, 1), owner, npc.index, -1, vecHit, 180.0, _, 0.8, false, _, _, _, BarrackVoidSpeechless_ExplodePost);
+									ExplodeHits[npc.index] = 0;
+									Explode_Logic_Custom(Barracks_UnitExtraDamageCalc(npc.index, owner, 20000.0, 1), owner, npc.index, -1, vecHit, 180.0, 1.0, 0.8, false, _, _, _, BarrackVoidSpeechless_ExplodePost, BarrackVoidSpeechless_ExplodePre);
 								}
 							}
 						}
@@ -234,6 +239,13 @@ static void BarrackVoidSpeechless_PickWeakTarget(BarrackVoidSpeechless npc)
 		npc.m_iTargetRally = weak;
 		npc.m_flGetClosestTargetTime = GetGameTime(npc.index) + 1.0;
 	}
+}
+
+static float BarrackVoidSpeechless_ExplodePre(int attacker, int victim, float &damage, int weapon)
+{
+	float multi = 1.0 - (0.25 * ExplodeHits[attacker]++);
+	damage *= multi > 0.25 ? multi : 0.25;
+	return 0.0;
 }
 
 static void BarrackVoidSpeechless_ExplodePost(int attacker, int victim, float damage, int weapon)

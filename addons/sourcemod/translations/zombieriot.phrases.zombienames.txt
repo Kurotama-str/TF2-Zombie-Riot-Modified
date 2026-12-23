@@ -2699,17 +2699,17 @@
 	{
 		"en"		"Void Encasulator"
 	}
-	"Barracks Voided Expidonsan Fortifier"
+	"Barracks Voided Fortifier"
 	{
-		"en"		"Voided Expidonsan Fortifier"
+		"en"		"Voided Fortifier"
 	}
-	"Barracks Voided Expidonsan Cleaner"
+	"Barracks Voided Cleaner"
 	{
-		"en"		"Voided Expidonsan Cleaner"
+		"en"		"Voided Cleaner"
 	}
-	"Barracks Voided Expidonsan Rejuvinator"
+	"Barracks Voided Rejuvinator"
 	{
-		"en"		"Voided Expidonsan Rejuvinator"
+		"en"		"Voided Rejuvinator"
 	}
 	"Barracks Speechless"
 	{

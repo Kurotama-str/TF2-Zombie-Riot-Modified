@@ -25,7 +25,7 @@ void Barracks_Void_Cleaner_Precache()
 	PrecacheModel("models/player/pyro.mdl");
 
 	NPCData data;
-	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Expidonsan Cleaner");
+	strcopy(data.Name, sizeof(data.Name), "Barracks Voided Cleaner");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_void_cleaner");
 	strcopy(data.Icon, sizeof(data.Icon), "");
 	data.IconCustom = false;
