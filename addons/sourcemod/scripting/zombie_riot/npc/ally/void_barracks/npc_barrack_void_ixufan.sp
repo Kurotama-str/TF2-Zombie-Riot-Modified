@@ -139,6 +139,9 @@ public void BarrackVoidIxufan_ClotThink(int iNPC)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 4000.0, 0);
 								BarracksVoid_Infect(npc.index, target, damage, 0.4);
+								if(GetRandomFloat(0.0, 1.0) < BarracksVoid_RaidShieldChance(target))
+									BarracksVoid_Shield(npc.index, 2);
+
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
 								npc.PlayMeleeHitSound();
 

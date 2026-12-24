@@ -17,6 +17,14 @@ void BarracksVoid_Infect(int unit, int target, float damage, float chance)
 	Elemental_AddVoidDamage(target, client ? client : unit, RoundToCeil(damage), true, false, true);
 }
 
+float BarracksVoid_RaidShieldChance(int target)
+{
+	if(!IsValidEntity(target) || !b_thisNpcIsARaid[target])
+		return 0.0;
+
+	return HasSpecificBuff(target, "Marked") ? 0.2 : 0.1;
+}
+
 bool BarracksVoid_Killed(int target)
 {
 	return !IsValidEntity(target) || b_NpcHasDied[target] || GetEntProp(target, Prop_Data, "m_iHealth") <= 0;

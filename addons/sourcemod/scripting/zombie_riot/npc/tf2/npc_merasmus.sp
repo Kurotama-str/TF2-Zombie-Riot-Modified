@@ -8,6 +8,13 @@
 
 #define MERASMUS_SPEED				330.0
 #define MERASMUS_RAID_TIME			200.0
+#define MERASMUS_FOUND_TIME			100.0
+//Cash held during each fastmode boss: wave money included, that boss's reward not
+#define MERASMUS_W10_CASH			4600.0
+#define MERASMUS_W20_CASH			17000.0
+#define MERASMUS_W30_CASH			39650.0
+#define MERASMUS_W40_CASH			85900.0
+#define MERASMUS_FREEPLAY_CASH		3250.0	//Freeplay wave payout: 2700 plus full time bonus
 #define MERASMUS_STAFF_DAMAGE		30.0
 #define MERASMUS_ZAP_DAMAGE			12.0
 #define MERASMUS_ZAP_RANGE			600.0
@@ -155,17 +162,17 @@ static float Merasmus_CashToWave()
 {
 	float cash = float(CurrentCash);
 	float wave;
-	if(cash < 14500.0)
-		wave = 10.0 + (cash - 3600.0) / 10900.0 * 10.0;
-	else if(cash < 34650.0)
-		wave = 20.0 + (cash - 14500.0) / 20150.0 * 10.0;
+	if(cash < MERASMUS_W20_CASH)
+		wave = 10.0 + (cash - MERASMUS_W10_CASH) / (MERASMUS_W20_CASH - MERASMUS_W10_CASH) * 10.0;
+	else if(cash < MERASMUS_W30_CASH)
+		wave = 20.0 + (cash - MERASMUS_W20_CASH) / (MERASMUS_W30_CASH - MERASMUS_W20_CASH) * 10.0;
 	else
-		wave = 30.0 + (cash - 34650.0) / 31250.0 * 10.0;
+		wave = 30.0 + (cash - MERASMUS_W30_CASH) / (MERASMUS_W40_CASH - MERASMUS_W30_CASH) * 10.0;
 
 	if(wave < 10.0)
 		wave = 10.0;
-	else if(wave > 45.0)
-		wave = 45.0;
+	else if(wave > 40.0)
+		wave = 40.0;
 
 	return wave;
 }
@@ -173,7 +180,7 @@ static float Merasmus_CashToWave()
 //Before wave 10 cash, goes from 75% to 100% of wave 10 strength
 static float Merasmus_EarlyMulti()
 {
-	float multi = 0.75 + 0.25 * (float(CurrentCash) - 700.0) / 2900.0;
+	float multi = 0.75 + 0.25 * (float(CurrentCash) - 700.0) / (MERASMUS_W10_CASH - 700.0);
 	if(multi < 0.75)
 		multi = 0.75;
 	else if(multi > 1.0)
@@ -182,7 +189,17 @@ static float Merasmus_EarlyMulti()
 	return multi;
 }
 
-//fast_fusion.cfg health (45k, 230k, 1m, 5m at waves 10 to 40) with 25% more
+//Past wave 40 cash, health and damage grow like freeplay raids: linearly with the round
+static float Merasmus_LateMulti()
+{
+	float cash = float(CurrentCash);
+	if(cash <= MERASMUS_W40_CASH)
+		return 1.0;
+
+	return 1.0 + (cash - MERASMUS_W40_CASH) / MERASMUS_FREEPLAY_CASH / 40.0;
+}
+
+//fast_fusion.cfg health (45k, 230k, 1m, 5m at waves 10 to 40) with 60% more
 static int Merasmus_Health(float wave)
 {
 	float health;
@@ -193,7 +210,7 @@ static int Merasmus_Health(float wave)
 	else
 		health = 1000000.0 * Pow(5.0, (wave - 30.0) / 10.0);
 
-	return RoundToNearest(health * 1.25 * Merasmus_EarlyMulti() * MultiGlobalHealthBoss);
+	return RoundToNearest(health * 1.6 * Merasmus_EarlyMulti() * Merasmus_LateMulti() * MultiGlobalHealthBoss);
 }
 
 static float Merasmus_Scaling(float wave)
@@ -209,7 +226,7 @@ static float Merasmus_Scaling(float wave)
 	if(people < 1.0)
 		people = 1.0;
 
-	return scaling * people * Merasmus_EarlyMulti();
+	return scaling * 1.28 * people * Merasmus_EarlyMulti() * Merasmus_LateMulti();
 }
 
 static void Merasmus_ClaimRaidSlot(int entity)
@@ -833,6 +850,15 @@ static void Merasmus_Reveal(Merasmus npc, float pos[3])
 	npc.AddGesture("ACT_SHIELD_UP");
 	npc.StartPathing();
 	Merasmus_RemoveProps(npc.index);
+
+	//Never past his normal max, never shortens another raid's longer timer
+	float maxTime = GetGameTime() + MERASMUS_RAID_TIME;
+	if(RaidModeTime < maxTime)
+	{
+		RaidModeTime += MERASMUS_FOUND_TIME;
+		if(RaidModeTime > maxTime)
+			RaidModeTime = maxTime;
+	}
 }
 
 static void Merasmus_HiddenThink(Merasmus npc)

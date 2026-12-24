@@ -157,7 +157,7 @@ public void BarrackVoidSpeechless_ClotThink(int iNPC)
 							{
 								float damage = Barracks_UnitExtraDamageCalc(npc.index, GetClientOfUserId(npc.OwnerUserId), 8000.0, 0);
 								BarracksVoid_Infect(npc.index, target, damage, 0.4);
-								if(GetRandomFloat(0.0, 1.0) < (HasSpecificBuff(target, "Marked") ? 0.5 : 0.25))
+								if(GetRandomFloat(0.0, 1.0) < (HasSpecificBuff(target, "Marked") ? 0.5 : 0.25) + BarracksVoid_RaidShieldChance(target))
 									BarracksVoid_Shield(npc.index, 3);
 
 								SDKHooks_TakeDamage(target, npc.index, client, damage, DMG_CLUB, -1, _, vecHit);
