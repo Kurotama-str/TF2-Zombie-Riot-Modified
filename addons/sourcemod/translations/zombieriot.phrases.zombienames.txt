@@ -8522,4 +8522,56 @@
 	{
 		"en"	"Merasmus Prop"
 	}
+	"Barracks Aslan"
+	{
+		"en"		"Aslan"
+	}
+	"Barracks Sakratan"
+	{
+		"en"		"Sakratan"
+	}
+	"Barracks Ursus"
+	{
+		"en"		"Ursus"
+	}
+	"Barracks Runover"
+	{
+		"en"		"Runover"
+	}
+	"Barracks Behemoth"
+	{
+		"en"		"Behemoth"
+	}
+	"Barracks Chaos Swordsman"
+	{
+		"en"		"Chaos Swordsman"
+	}
+	"Barracks Ahim"
+	{
+		"en"		"Ahim"
+	}
+	"Barracks Archosauria"
+	{
+		"en"		"Archosauria"
+	}
+	"Barracks Frost Hunter"
+	{
+		"en"		"Frost Hunter"
+	}
+	"Barracks Winter Sniper"
+	{
+		"en"		"Winter Sniper"
+	}
+	"Barracks Chaos Mage"
+	{
+		"en"		"Chaos Mage"
+	}
+	"Barracks Mini Steam"
+	{
+		"en"		"Mini Steam"
+	}
+	"Barracks Infused Purge"
+	{
+		"en"		"Infused Purge"
+	}
 }

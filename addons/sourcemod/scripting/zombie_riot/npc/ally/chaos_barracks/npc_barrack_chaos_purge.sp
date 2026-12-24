@@ -1,0 +1,336 @@
+#pragma semicolon 1
+#pragma newdecls required
+
+#define PURGE_SHOTGUN		0
+#define PURGE_TRANSITION	1
+#define PURGE_MINIGUN		2
+#define PURGE_CHARGE		3
+
+static float ProjectileDamage[MAXENTITIES];
+static int Phase[MAXENTITIES];
+static float PhaseEnd[MAXENTITIES];
+static float NextBarrage[MAXENTITIES];
+static int RocketsLeft[MAXENTITIES];
+static bool Spinning[MAXENTITIES];
+
+void Barracks_Chaos_Purge_Precache()
+{
+	PrecacheModel("models/workshop/weapons/c_models/c_trenchgun/c_trenchgun.mdl");
+	PrecacheSound("weapons/tf2_backshot_shotty.wav");
+	PrecacheSound("vo/heavy_battlecry01.mp3");
+	PrecacheModel("models/player/heavy.mdl");
+
+	NPCData data;
+	strcopy(data.Name, sizeof(data.Name), "Barracks Infused Purge");
+	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_chaos_purge");
+	strcopy(data.Icon, sizeof(data.Icon), "");
+	data.IconCustom = false;
+	data.Flags = 0;
+	data.Category = Type_Ally;
+	data.Func = ClotSummon;
+	NPC_Add(data);
+}
+
+static any ClotSummon(int client, float vecPos[3], float vecAng[3])
+{
+	return BarrackChaosPurge(client, vecPos, vecAng);
+}
+
+methodmap BarrackChaosPurge < BarrackBody
+{
+	public BarrackChaosPurge(int client, float vecPos[3], float vecAng[3])
+	{
+		BarrackChaosPurge npc = view_as<BarrackChaosPurge>(BarrackBody(client, vecPos, vecAng, "5200", "models/player/heavy.mdl", STEPTYPE_ROBOT, "0.67", _, "models/pickups/pickup_powerup_strength_arm.mdl"));
+
+		i_NpcWeight[npc.index] = 3;
+		KillFeed_SetKillIcon(npc.index, "minigun");
+
+		npc.m_iBleedType = BLEEDTYPE_NORMAL;
+
+		func_NPCOnTakeDamage[npc.index] = BarrackBody_OnTakeDamage;
+		func_NPCDeath[npc.index] = BarrackChaosPurge_NPCDeath;
+		func_NPCThink[npc.index] = BarrackChaosPurge_ClotThink;
+
+		npc.m_flSpeed = 300.0;
+
+		npc.m_iWearable2 = npc.EquipItem("head", "models/workshop/player/items/all_class/spr17_wingman/spr17_wingman_heavy.mdl");
+		npc.m_iWearable3 = npc.EquipItem("head", "models/workshop/player/items/heavy/sbox2014_war_pants/sbox2014_war_pants.mdl");
+		npc.m_iWearable4 = npc.EquipItem("head", "models/player/items/heavy/heavy_wolf_helm.mdl");
+		npc.m_iWearable5 = npc.EquipItem("head", "models/player/items/heavy/heavy_wolf_chest.mdl");
+		npc.m_iWearable8 = npc.EquipItem("head", "models/workshop_partner/player/items/heavy/dex_sarifarm/dex_sarifarm.mdl");
+
+		SetEntProp(npc.index, Prop_Send, "m_nSkin", 1);
+		SetEntProp(npc.m_iWearable2, Prop_Send, "m_nSkin", 1);
+		SetEntProp(npc.m_iWearable3, Prop_Send, "m_nSkin", 1);
+		SetEntProp(npc.m_iWearable4, Prop_Send, "m_nSkin", 1);
+		SetEntProp(npc.m_iWearable5, Prop_Send, "m_nSkin", 1);
+		SetEntProp(npc.m_iWearable8, Prop_Send, "m_nSkin", 1);
+
+		Phase[npc.index] = PURGE_SHOTGUN;
+		PhaseEnd[npc.index] = 0.0;
+		NextBarrage[npc.index] = 0.0;
+		RocketsLeft[npc.index] = 0;
+		Spinning[npc.index] = false;
+		npc.m_iWearable1 = npc.EquipItem("head", "models/workshop/weapons/c_models/c_russian_riot/c_russian_riot.mdl");
+
+		return npc;
+	}
+}
+
+public void BarrackChaosPurge_ClotThink(int iNPC)
+{
+	BarrackChaosPurge npc = view_as<BarrackChaosPurge>(iNPC);
+	float GameTime = GetGameTime(iNPC);
+	if(BarrackBody_ThinkStart(npc.index, GameTime))
+	{
+		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime);
+
+		float flDistanceToTarget = FAR_FUTURE;
+		float vecTarget[3], vecMe[3]; WorldSpaceCenter(npc.index, vecMe);
+		if(npc.m_iTarget > 0)
+		{
+			WorldSpaceCenter(npc.m_iTarget, vecTarget);
+			flDistanceToTarget = GetVectorDistance(vecTarget, vecMe, true);
+		}
+
+		float health = BarracksChaos_HealthRatio(npc.index);
+		if(Phase[npc.index] != PURGE_CHARGE && health < 0.2)
+		{
+			BarrackChaosPurge_SetPhase(npc, PURGE_CHARGE);
+		}
+		else if(Phase[npc.index] == PURGE_SHOTGUN && health < 0.6)
+		{
+			BarrackChaosPurge_SetPhase(npc, PURGE_TRANSITION);
+			PhaseEnd[npc.index] = GameTime + 3.0;
+		}
+		else if(Phase[npc.index] == PURGE_TRANSITION && PhaseEnd[npc.index] < GameTime)
+		{
+			BarrackChaosPurge_SetPhase(npc, PURGE_MINIGUN);
+			NextBarrage[npc.index] = GameTime + 3.0;
+		}
+
+		bool firing;
+		bool canSee = npc.m_iTarget > 0 && IsValidEnemy(npc.index, Can_I_See_Enemy(npc.index, npc.m_iTarget));
+
+		switch(Phase[npc.index])
+		{
+			case PURGE_SHOTGUN:
+			{
+				if(canSee && flDistanceToTarget < (250.0 * 250.0) && npc.m_flNextRangedAttack < GameTime)
+				{
+					npc.m_flNextRangedAttack = GameTime + (0.8 * npc.BonusFireRate);
+					npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY");
+					BarracksChaos_Sound(npc.index, "weapons/family_business_shoot.wav");
+					npc.FaceTowards(vecTarget, 30000.0);
+
+					for(int i; i < 10; i++)
+						BarrackChaosPurge_Bullet(npc, client, vecMe, vecTarget, 1600.0, 0.1);
+				}
+
+				BarrackBody_ThinkMove(npc.index, 300.0, "ACT_MP_STAND_SECONDARY", "ACT_MP_RUN_SECONDARY", 150.0 * 150.0);
+			}
+			case PURGE_TRANSITION:
+			{
+				if(canSee && flDistanceToTarget < (500.0 * 500.0))
+				{
+					firing = true;
+					BarrackChaosPurge_Minigun(npc, client, vecMe, vecTarget, 1500.0, GameTime);
+				}
+
+				BarrackBody_ThinkMove(npc.index, 0.0, "ACT_MP_DEPLOYED_IDLE", "ACT_MP_DEPLOYED_IDLE", _, false);
+			}
+			case PURGE_MINIGUN:
+			{
+				if(RocketsLeft[npc.index])
+				{
+					if(npc.m_flNextRangedAttack < GameTime)
+					{
+						if(canSee)
+						{
+							BarracksChaos_Sound(npc.index, "weapons/rocket_shoot.wav");
+							PredictSubjectPositionForProjectiles(npc, npc.m_iTarget, 1100.0, _, vecTarget);
+							int projectile = npc.FireParticleRocket(vecTarget, 0.0, 1100.0, 0.0, "rockettrail");
+							if(projectile != -1)
+							{
+								ApplyCustomModelToWandProjectile(projectile, "models/weapons/w_models/w_rocket.mdl", 1.0, "");
+								ProjectileDamage[projectile] = BarracksChaos_Damage(npc.index, 8000.0, 1);
+								WandProjectile_ApplyFunctionToEntity(projectile, BarrackChaosPurge_Touch);
+							}
+						}
+
+						if(--RocketsLeft[npc.index] == 0)
+							BarrackChaosPurge_SetWeapon(npc, "models/workshop/weapons/c_models/c_trenchgun/c_trenchgun.mdl");
+					}
+				}
+				else if(canSee && NextBarrage[npc.index] < GameTime && flDistanceToTarget < (600.0 * 600.0))
+				{
+					NextBarrage[npc.index] = GameTime + (15.0 * npc.BonusFireRate);
+					RocketsLeft[npc.index] = 8;
+					BarrackChaosPurge_SetWeapon(npc, "models/workshop/weapons/c_models/c_quadball/c_quadball.mdl");
+				}
+				else if(canSee && flDistanceToTarget < (400.0 * 400.0))
+				{
+					BarrackChaosPurge_SMG(npc, client, vecMe, vecTarget, 2000.0, GameTime);
+				}
+
+				BarrackBody_ThinkMove(npc.index, 300.0, "ACT_MP_STAND_SECONDARY", "ACT_MP_RUN_SECONDARY", 250.0 * 250.0);
+			}
+			case PURGE_CHARGE:
+			{
+				// Ignores follow and hold orders from here on
+				npc.CmdOverride = Command_Aggressive;
+
+				if(PhaseEnd[npc.index])
+				{
+					if(PhaseEnd[npc.index] < GameTime)
+					{
+						BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 60000.0, 1), 200.0, _, _, "asplode_hoodoo");
+						BarracksChaos_Sound(npc.index, "mvm/mvm_tank_explode.wav");
+						SmiteNpcToDeath(npc.index);
+						return;
+					}
+				}
+				else if(flDistanceToTarget < (120.0 * 120.0))
+				{
+					PhaseEnd[npc.index] = GameTime + 1.0;
+					EmitSoundToAll("vo/heavy_battlecry01.mp3", npc.index, SNDCHAN_VOICE, 80, _, 0.8);
+				}
+
+				BarrackBody_ThinkMove(npc.index, 400.0, "ACT_MP_STAND_MELEE", "ACT_MP_RUN_MELEE");
+			}
+		}
+
+		if(!firing)
+			BarrackChaosPurge_StopMinigun(npc);
+	}
+}
+
+static void BarrackChaosPurge_SetWeapon(BarrackChaosPurge npc, const char[] model)
+{
+	if(IsValidEntity(npc.m_iWearable1))
+		RemoveEntity(npc.m_iWearable1);
+
+	if(model[0])
+		npc.m_iWearable1 = npc.EquipItem("head", model);
+
+	// Short delay before the new weapon can be used
+	npc.m_flNextRangedAttack = GetGameTime(npc.index) + 0.2;
+}
+
+static void BarrackChaosPurge_SetPhase(BarrackChaosPurge npc, int phase)
+{
+	// 50% resistance while switching to the minigun
+	if(phase == PURGE_TRANSITION)
+	{
+		npc.m_flMeleeArmor *= 0.5;
+		npc.m_flRangedArmor *= 0.5;
+		npc.StopPathing();
+		npc.m_flSpeed = 0.0;
+		BarracksChaos_Sound(npc.index, "mvm/giant_heavy/giant_heavy_gunwindup.wav");
+	}
+	else if(Phase[npc.index] == PURGE_TRANSITION)
+	{
+		npc.m_flMeleeArmor *= 2.0;
+		npc.m_flRangedArmor *= 2.0;
+	}
+
+	Phase[npc.index] = phase;
+	PhaseEnd[npc.index] = 0.0;
+	RocketsLeft[npc.index] = 0;
+	npc.m_iChanged_WalkCycle = -1;
+
+	if(phase == PURGE_TRANSITION)
+		BarrackChaosPurge_SetWeapon(npc, "models/workshop/weapons/c_models/c_iron_curtain/c_iron_curtain.mdl");
+	else if(phase == PURGE_MINIGUN)
+		BarrackChaosPurge_SetWeapon(npc, "models/workshop/weapons/c_models/c_trenchgun/c_trenchgun.mdl");
+	else
+		BarrackChaosPurge_SetWeapon(npc, "");
+}
+
+static void BarrackChaosPurge_Bullet(BarrackChaosPurge npc, int client, float vecMe[3], const float vecTarget[3], float raw, float spread)
+{
+	float dir[3], angles[3], right[3], up[3];
+	MakeVectorFromPoints(vecMe, vecTarget, dir);
+	GetVectorAngles(dir, angles);
+	GetAngleVectors(angles, dir, right, up);
+
+	float x = GetRandomFloat(-spread, spread);
+	float y = GetRandomFloat(-spread, spread);
+	for(int i; i < 3; i++)
+	{
+		dir[i] += x * right[i] + y * up[i];
+	}
+	NormalizeVector(dir, dir);
+
+	float damage = BarracksChaos_Damage(npc.index, raw, 1);
+	int target = FireBullet(npc.index, npc.m_iWearable1, vecMe, dir, damage, 3000.0, DMG_BULLET, "bullet_tracer01_red", client, 1.0);
+	if(target > 0 && IsValidEnemy(npc.index, target))
+		BarracksChaos_Element(npc.index, target, damage, BARRACKS_CHAOS_RANGED);
+}
+
+static void BarrackChaosPurge_Minigun(BarrackChaosPurge npc, int client, float vecMe[3], float vecTarget[3], float raw, float GameTime)
+{
+	npc.FaceTowards(vecTarget, 30000.0);
+	if(npc.m_flNextRangedAttack > GameTime)
+		return;
+
+	npc.m_flNextRangedAttack = GameTime + (0.09 * npc.BonusFireRate);
+	npc.AddGesture("ACT_MP_ATTACK_STAND_PRIMARY");
+
+	if(!Spinning[npc.index])
+	{
+		Spinning[npc.index] = true;
+		BarracksChaos_Sound(npc.index, "mvm/giant_heavy/giant_heavy_gunfire.wav", SNDCHAN_STATIC);
+	}
+
+	BarrackChaosPurge_Bullet(npc, client, vecMe, vecTarget, raw, 0.03);
+}
+
+static void BarrackChaosPurge_SMG(BarrackChaosPurge npc, int client, float vecMe[3], float vecTarget[3], float raw, float GameTime)
+{
+	npc.FaceTowards(vecTarget, 30000.0);
+	if(npc.m_flNextRangedAttack > GameTime)
+		return;
+
+	npc.m_flNextRangedAttack = GameTime + (0.09 * npc.BonusFireRate);
+	npc.AddGesture("ACT_MP_ATTACK_STAND_SECONDARY");
+	BarracksChaos_Sound(npc.index, "weapons/tf2_backshot_shotty.wav", SNDCHAN_VOICE);
+	BarrackChaosPurge_Bullet(npc, client, vecMe, vecTarget, raw, 0.05);
+}
+
+static void BarrackChaosPurge_StopMinigun(BarrackChaosPurge npc)
+{
+	if(!Spinning[npc.index])
+		return;
+
+	Spinning[npc.index] = false;
+	StopSound(npc.index, SNDCHAN_STATIC, "mvm/giant_heavy/giant_heavy_gunfire.wav");
+}
+
+public void BarrackChaosPurge_Touch(int entity, int target)
+{
+	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	if(IsValidEntity(owner))
+	{
+		float pos[3]; GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		TE_Particle("ExplosionCore_MidAir", pos, NULL_VECTOR, NULL_VECTOR, _, _, _, _, _, _, _, _, _, _, 0.0);
+		EmitAmbientSound("weapons/explode1.wav", pos);
+		BarracksChaos_Explode(owner, pos, ProjectileDamage[entity], 150.0, BARRACKS_CHAOS_RANGED);
+	}
+
+	int particle = EntRefToEntIndex(i_WandParticle[entity]);
+	if(particle > 0)
+		RemoveEntity(particle);
+
+	RemoveEntity(entity);
+}
+
+void BarrackChaosPurge_NPCDeath(int entity)
+{
+	BarrackChaosPurge npc = view_as<BarrackChaosPurge>(entity);
+	BarrackChaosPurge_StopMinigun(npc);
+	if(IsValidEntity(npc.m_iWearable8))
+		RemoveEntity(npc.m_iWearable8);
+
+	BarrackBody_NPCDeath(npc.index);
+}

@@ -1886,6 +1886,9 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		Call_PushArray(mouse, sizeof(mouse));
 		Call_Finish();
 	}
+#if defined ZR
+	bool chaosControl = BarracksChaos_PlayerRunCmd(client, buttons, impulse, vel, angles, weapon);
+#endif
 	OnPlayerRunCmd_Lag_Comp(client, angles, tickcount);
 	
 #if defined RTS
@@ -2282,6 +2285,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	}
 #endif	// ZR
 #endif	// ZR & RPG
+
+#if defined ZR
+	if(chaosControl)
+		return Plugin_Changed;
+#endif
 
 	if(f_PreventMedigunCrashMaybe[client] > GetGameTime())
 	{

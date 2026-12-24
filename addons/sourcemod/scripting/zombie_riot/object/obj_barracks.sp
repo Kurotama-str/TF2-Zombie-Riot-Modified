@@ -420,6 +420,7 @@ enum
 	Almina_Thornless = 5,
 	Dweller_Claws = 6,
 	Void_Lightened = 7,
+	Chaos_Contained = 8,
 	Civ_number_2
 }
 
@@ -888,6 +889,55 @@ static int SummonerVoid[][] =
 	{ 0, 100, 300, 0, 8, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES }
 };
 
+static const char SummonerChaosNPC[][] =
+{
+	"npc_barrack_chaos_aslan",
+	"npc_barrack_chaos_ahim",
+
+	"npc_barrack_chaos_archosauria",
+	"npc_barrack_chaos_sakratan",
+
+	"npc_barrack_chaos_frosthunter",
+	"npc_barrack_chaos_ursus",
+
+	"npc_barrack_chaos_wintersniper",
+	"npc_barrack_chaos_runover",
+
+	"npc_barrack_villager",
+	"npc_barrack_chaos_purge",
+
+	"npc_barrack_chaos_majorsteam",
+	"npc_barrack_chaos_swordsman",
+
+	"npc_barrack_chaos_mage",
+	"npc_barrack_chaos_behemoth"
+};
+
+static int SummonerChaos[][] =
+{
+	// NPC Index, Wood, Food, Gold, Time, Level, Supply, Requirement
+	{ 0, 5, 20, 0, 5, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 30, 5, 0, 7, 0, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 50, 10, 0, 8, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 10, 25, 0, 5, 1, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 100, 20, 0, 9, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 20, 60, 0, 7, 2, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 200, 50, 0, 10, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 50, 150, 0, 8, 3, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 750, 750, 0, 25, 3, 1, ZR_BARRACKS_UPGRADES_ASSIANT_VILLAGER,0 },
+	{ 0, 5000, 5000, 50, 50, 4, 3, ZR_BARRACKS_UPGRADES_CASTLE,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 900, 300, 30, 12, 4, 2, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 200, 600, 20, 15, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+
+	{ 0, 300, 100, 0, 10, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES },
+	{ 0, 100, 300, 0, 9, 4, 1, 0,ZR_BARRACKS_TROOP_CLASSES }
+};
+
 static const char CivName[][] =
 {
 	"Standard Barracks",
@@ -898,6 +948,7 @@ static const char CivName[][] =
 	"Almina and Expidonsan's",
 	"Dweller's Friendly Claws",
 	"Lightened Void",
+	"Barely Contained Chaos",
 };
 
 static void SetupNPCIndexes()
@@ -941,6 +992,11 @@ static void SetupNPCIndexes()
 	{
 		SummonerVoid[i][NPCIndex] = NPC_GetByPlugin(SummonerVoidNPC[i]);
 	}
+
+	for(int i; i < sizeof(SummonerChaos); i++)
+	{
+		SummonerChaos[i][NPCIndex] = NPC_GetByPlugin(SummonerChaosNPC[i]);
+	}
 }
 
 static int GetUnitCount(int civ)
@@ -967,6 +1023,9 @@ static int GetUnitCount(int civ)
 
 		case Void_Lightened:
 			return sizeof(SummonerVoid);
+
+		case Chaos_Contained:
+			return sizeof(SummonerChaos);
 
 		default:
 			return sizeof(SummonerBase);
@@ -997,6 +1056,9 @@ static int GetSData(int civ, int unit, int index)
 
 		case Void_Lightened:
 			return SummonerVoid[unit][index];
+
+		case Chaos_Contained:
+			return SummonerChaos[unit][index];
 
 		default:
 			return SummonerBase[unit][index];
@@ -1074,6 +1136,9 @@ public void Building_Summoner(int client, int entity)
 
 	if(CivType[client] == Default)
 		CivType[client] = Store_HasNamedItem(client, "Lightened Void") ? Void_Lightened : Default;
+
+	if(CivType[client] == Default)
+		CivType[client] = Store_HasNamedItem(client, "Barely Contained Chaos") ? Chaos_Contained : Default;
 
 	i_PlayerToCustomBuilding[client] = EntIndexToEntRef(entity);
 	Building_Collect_Cooldown[entity][0] = 0.0;	

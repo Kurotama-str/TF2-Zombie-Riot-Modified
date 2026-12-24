@@ -837,6 +837,20 @@ void NPC_ConfigSetup()
 	Barracks_Void_Cleaner_Precache();
 	Barracks_Void_Rejuvinator_Precache();
 	Barracks_Void_Speechless_Precache();
+	Barracks_Chaos_Shared_Precache();
+	Barracks_Chaos_Aslan_Precache();
+	Barracks_Chaos_Sakratan_Precache();
+	Barracks_Chaos_Ursus_Precache();
+	Barracks_Chaos_Runover_Precache();
+	Barracks_Chaos_Behemoth_Precache();
+	Barracks_Chaos_Swordsman_Precache();
+	Barracks_Chaos_Ahim_Precache();
+	Barracks_Chaos_Archosauria_Precache();
+	Barracks_Chaos_FrostHunter_Precache();
+	Barracks_Chaos_WinterSniper_Precache();
+	Barracks_Chaos_Mage_Precache();
+	Barracks_Chaos_MajorSteam_Precache();
+	Barracks_Chaos_Purge_Precache();
 	
 	//Almina Last Hope
 	Barracks_Thorns();
@@ -2166,6 +2180,20 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/ally/void_barracks/npc_barrack_void_cleaner.sp"
 #include "npc/ally/void_barracks/npc_barrack_void_rejuvinator.sp"
 #include "npc/ally/void_barracks/npc_barrack_void_speechless.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_shared.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_aslan.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_sakratan.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_ursus.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_runover.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_behemoth.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_swordsman.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_ahim.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_archosauria.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_frosthunter.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_wintersniper.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_mage.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_majorsteam.sp"
+#include "npc/ally/chaos_barracks/npc_barrack_chaos_purge.sp"
 
 #include "npc/ally/npc_nearl_sword.sp"
 #include "npc/ally/npc_goliath_aircraft.sp"

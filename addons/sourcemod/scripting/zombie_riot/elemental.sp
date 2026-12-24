@@ -506,6 +506,15 @@ void Elemental_AddChaosDamage(int victim, int attacker, int damagebase, bool sou
 	if(b_NpcIsInvulnerable[victim])
 		return;
 
+	// Chaos barracks take no chaos damage, the commander risks losing control instead
+	if(BarracksChaos_Immune(victim))
+	{
+		if(victim <= MaxClients && GetTeam(attacker) != TFTeam_Red)
+			BarracksChaos_TryLoseControl(victim);
+
+		return;
+	}
+
 	int damage = RoundFloat(damagebase * fl_Extra_Damage[attacker]);
 	if(NpcStats_ElementalAmp(victim))
 	{
@@ -799,6 +808,9 @@ static void SakratanGroupDebuff(int entity, int victim, float damage, int weapon
 
 static void SakratanGroupDebuffInternal(int victim)
 {
+	if(BarracksChaos_Immune(victim))
+		return;
+
 	if(!EnableSilentMode)
 	{
 		if(victim <= MaxClients)
@@ -827,6 +839,10 @@ void Elemental_AddCyroDamage(int victim, int attacker, int damagebase, int type)
 	}
 	
 	if(b_NpcIsInvulnerable[victim])
+		return;
+	
+	// Players go through the chaos path below
+	if(victim > MaxClients && BarracksChaos_Immune(victim))
 		return;
 	
 	int damage = RoundFloat(damagebase * fl_Extra_Damage[attacker]);
@@ -1564,7 +1580,7 @@ void Elemental_AddWarpedDamage(int victim, int attacker, int damagebase, bool so
 	if(npc.m_iBleedType == BLEEDTYPE_UMBRAL)
 		return;
 
-	if(Elemental_VoidFaction(victim))
+	if(Elemental_VoidFaction(victim) || BarracksChaos_Immune(victim))
 		return;
 	
 	int damage = trueDmg ? damagebase : RoundFloat(damagebase * fl_Extra_Damage[attacker]);
