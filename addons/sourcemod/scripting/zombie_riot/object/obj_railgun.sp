@@ -169,16 +169,20 @@ static bool ClotInteract(int client, int weapon, ObjectHealingStation npc)
 		{
 			if(f_BuildingIsNotReady[client] > GetGameTime())
 			{
-				if(!Railgun_CanShootWeakerShot[client])
-					return false;
+				if(Railgun_CanShootWeakerShot[client])
+				{
+					if(!ObjShared_BuildingCostUsage(npc.index, Railgun_WeakerShot_MetalCost - Railgun_MetalCost))
+						return false;
 
-				if(!ObjShared_BuildingCostUsage(npc.index, Railgun_WeakerShot_MetalCost - Railgun_MetalCost))
+					Railgun_IsWeakerShot[client] = true;
+					Railgun_CooldownAdd[client] += 2.5;
+					if(Railgun_CooldownAdd[client] > Railgun_CooldownAddMax)
+						Railgun_CooldownAdd[client] = Railgun_CooldownAddMax;
+				}
+				else
+				{
 					return false;
-
-				Railgun_IsWeakerShot[client] = true;
-				Railgun_CooldownAdd[client] += 2.5;
-				if(Railgun_CooldownAdd[client] > Railgun_CooldownAddMax)
-					Railgun_CooldownAdd[client] = Railgun_CooldownAddMax;
+				}
 			}
 			else
 			{
@@ -605,7 +609,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 	{
 		case 1:
 		{
-			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%t", "Electric Shock");
+			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%s", "Electric Shock");
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 1", path1_upgradename);
 			FormatEx(path1_desc1, sizeof(path1_desc1), "%t", tempbuffer);
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 2", path1_upgradename);
@@ -615,7 +619,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 2:
 		{
-			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%t", "Shockwave Infliction");
+			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%s", "Shockwave Infliction");
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 1", path1_upgradename);
 			FormatEx(path1_desc1, sizeof(path1_desc1), "%t", tempbuffer);
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 2", path1_upgradename);
@@ -625,7 +629,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 3:
 		{
-			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%t", "Electrical Rampage");
+			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%s", "Electrical Rampage");
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 1", path1_upgradename);
 			FormatEx(path1_desc1, sizeof(path1_desc1), "%t", tempbuffer);
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 2", path1_upgradename);
@@ -635,7 +639,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 4:
 		{
-			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%t", "Electrical Rampage");
+			FormatEx(path1_upgradename, sizeof(path1_upgradename), "%s", "Electrical Rampage");
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 1", path1_upgradename);
 			FormatEx(path1_desc1, sizeof(path1_desc1), "%t", tempbuffer);
 			FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 2", path1_upgradename);
@@ -651,7 +655,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 			}
 			else
 			{
-				FormatEx(path1_upgradename, sizeof(path1_upgradename), "%t", "Wider Cannon");
+				FormatEx(path1_upgradename, sizeof(path1_upgradename), "%s", "Wider Cannon");
 				FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 1", path1_upgradename);
 				FormatEx(path1_desc1, sizeof(path1_desc1), "%t", tempbuffer);
 				FormatEx(tempbuffer, sizeof(tempbuffer), "%s Desc 2", path1_upgradename);
@@ -661,16 +665,18 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 			}
 		}
 	}
-	FormatEx(buffer, sizeof(buffer), "%s [%d Upgrade Tokens]", path1_upgradename, path1_upgradecost);
+	FormatEx(buffer, sizeof(buffer), "%t [%d Upgrade Tokens]", path1_upgradename, path1_upgradecost);
 	if(Store_HasNamedItem(client, "Railgun Bottom Path") >= 1)
 	{
-		menu.AddItem("", path1_upgradename, ITEMDRAW_DISABLED);
+		char textasd[64]; FormatEx(textasd, sizeof(textasd), "%t", path1_upgradename);
+		menu.AddItem("", textasd, ITEMDRAW_DISABLED);
 	}
 	else
 	{
 		if(Store_HasNamedItem(client, "Railgun Top Path") >= 4)
 		{
-			menu.AddItem("", path1_upgradename, ITEMDRAW_DISABLED);
+			char textasd[64]; FormatEx(textasd, sizeof(textasd), "%t", path1_upgradename);
+			menu.AddItem("", textasd, ITEMDRAW_DISABLED);
 		}
 		else
 		{
@@ -690,7 +696,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 	{
 		case 1:
 		{
-			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%t", "Concentrated Shot");
+			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%s", "Concentrated Shot");
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 1", path2_upgradename);
 			FormatEx(path2_desc1, sizeof(path2_desc1), "%t", tempbuffer2);
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 2", path2_upgradename);
@@ -700,7 +706,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 2:
 		{
-			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%t", "Metal Powered Railgun");
+			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%s", "Metal Powered Railgun");
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 1", path2_upgradename);
 			FormatEx(path2_desc1, sizeof(path2_desc1), "%t", tempbuffer2);
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 2", path2_upgradename);
@@ -710,7 +716,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 3:
 		{
-			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%t", "Anti-Raid Railgun");
+			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%s", "Anti-Raid Railgun");
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 1", path2_upgradename);
 			FormatEx(path2_desc1, sizeof(path2_desc1), "%t", tempbuffer2);
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 2", path2_upgradename);
@@ -720,7 +726,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 		case 4:
 		{
-			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%t", "Anti-Raid Railgun");
+			FormatEx(path2_upgradename, sizeof(path2_upgradename), "%s", "Anti-Raid Railgun");
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 1", path2_upgradename);
 			FormatEx(path2_desc1, sizeof(path2_desc1), "%t", tempbuffer2);
 			FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 2", path2_upgradename);
@@ -736,7 +742,7 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 			}
 			else
 			{
-				FormatEx(path2_upgradename, sizeof(path2_upgradename), "%t", "Extra Energy");
+				FormatEx(path2_upgradename, sizeof(path2_upgradename), "%s", "Extra Energy");
 				FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 1", path2_upgradename);
 				FormatEx(path2_desc1, sizeof(path2_desc1), "%t", tempbuffer2);
 				FormatEx(tempbuffer2, sizeof(tempbuffer2), "%s Desc 2", path2_upgradename);
@@ -747,16 +753,18 @@ static void Railgun_UpgradeMenu(int client, int viewer)
 		}
 	}
 				
-	FormatEx(buffer, sizeof(buffer), "%s [%d Upgrade Tokens]", path2_upgradename, path2_upgradecost);
+	FormatEx(buffer, sizeof(buffer), "%t [%d Upgrade Tokens]", path2_upgradename, path2_upgradecost);
 	if(Store_HasNamedItem(client, "Railgun Top Path") >= 1)
 	{
-		menu.AddItem("", path2_upgradename, ITEMDRAW_DISABLED);
+		char textasd[64]; FormatEx(textasd, sizeof(textasd), "%t", path2_upgradename);
+		menu.AddItem("", textasd, ITEMDRAW_DISABLED);
 	}
 	else
 	{
 		if(Store_HasNamedItem(client, "Railgun Bottom Path") >= 4)
 		{
-			menu.AddItem("", path2_upgradename, ITEMDRAW_DISABLED);
+			char textasd[64]; FormatEx(textasd, sizeof(textasd), "%t", path2_upgradename);
+			menu.AddItem("", textasd, ITEMDRAW_DISABLED);
 		}
 		else
 		{
@@ -788,7 +796,18 @@ public int Railgun_UpgradeMenuH(Menu menu, MenuAction action, int client, int ch
 				AnyMenuOpen[client] = 0;
 		}
 		case MenuAction_Select:
-		{
+		{	
+			int SentryBuilding = EntRefToEntIndex(i_PlayerToCustomBuilding[client]);
+			if(IsValidEntity(SentryBuilding))
+			{
+				if(IsPlayerCarringOrMounted(client, SentryBuilding))
+				{
+					SPrintToChat(client, "%t", "Unmount To Upgrade");
+					ClientCommand(client, "playgamesound items/medshotno1.wav");
+					Railgun_UpgradeMenu(client, client);
+					return 0;
+				}
+			}
 			char num[16];
 			menu.GetItem(choice, num, sizeof(num));
 			int number = StringToInt(num);
