@@ -6193,4 +6193,8 @@
 		"en"		"Bob's Sexy Gun"
 		"ko"		"밥의 섹시한 권총"
 	}
+	"Barely Contained Chaos"
+	{
+		"en"		"Barely Contained Chaos"
+	}
 }

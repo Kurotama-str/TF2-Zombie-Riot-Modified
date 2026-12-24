@@ -60,6 +60,7 @@ static void Barracks_Reset()
 	Zero(FloorCiv);
 	Zero(FloorCivTime);
 	Zero(FloorCivCheck);
+	BarracksChaos_MapStart();
 	Zero(WeaponPap);
 	Zero(ShotgunHeal);
 	Zero(ShotgunHeal_Targets);
@@ -124,6 +125,7 @@ static Action Timer_Barracks(Handle timer, DataPack pack)
 		return Plugin_Continue;
 	}
 	
+	BarracksChaos_LastMannThink(client);
 	Barracks_HUD(client);
 	return Plugin_Continue;
 }
@@ -202,6 +204,11 @@ public int WhatCiv(int client)
 	else if (Store_HasNamedItem(client, "Lightened Void"))
 	{
 		CivType[client] = Void_Lightened;
+	}
+	// Check Chaos
+	else if (Store_HasNamedItem(client, "Barely Contained Chaos"))
+	{
+		CivType[client] = Chaos_Contained;
 	}
 	// Nothing equipped = Default
 	else

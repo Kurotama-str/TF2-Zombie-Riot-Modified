@@ -1985,6 +1985,9 @@ public Action Player_OnTakeDamage(int victim, int &attacker, int &inflictor, flo
 	//This is for players in specific, both handle it here!
 	if(attacker > 0 && attacker <= MAXENTITIES)
 		damage *= fl_Extra_Damage[attacker];
+#if defined ZR
+	damage *= BarracksChaos_DamageTakenMulti(victim, attacker);
+#endif
 #if defined RPG
 	if(!CheckInHud() && attacker <= MaxClients)
 	{

@@ -11675,6 +11675,19 @@ void StatusEffects_Barracks()
 	data.Slot						= 0; //0 means ignored
 	data.SlotPriority				= 0; //if its higher, then the lower version is entirely ignored.
 	StatusEffect_AddGlobal(data);
+
+	// Barely Contained Chaos last stand: movement, fire rate and reload
+	strcopy(data.BuffName, sizeof(data.BuffName), "Chaos Overflow");
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "");
+	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), "");
+	data.MovementspeedModif			= 1.2;
+	data.MovementspeedModifPlayer	= 1.2;
+	data.AttackspeedBuff			= 0.75;
+	data.Positive 					= true;
+	data.ShouldScaleWithPlayerCount = false;
+	data.Slot						= 0;
+	data.SlotPriority				= 0;
+	StatusEffect_AddGlobal(data);
 }
 
 #if defined ZR

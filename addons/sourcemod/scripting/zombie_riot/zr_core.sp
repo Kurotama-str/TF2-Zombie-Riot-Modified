@@ -768,6 +768,7 @@ char s_MissionClient[64]; // Who hired us for the current job
 #include "custom/weapon_burningthumb.sp"
 #include "custom/kit_red_mist.sp"
 #include "custom/kit_barracks.sp"
+#include "custom/barracks_chaos.sp"
 #include "kr_overrides.sp"
 #include "custom/kit_indexfather.sp"
 #include "custom/kit_gunsaw.sp"
@@ -2609,6 +2610,10 @@ void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 						case Void_Lightened:
 						{
 							CPrintToChatAll("{purple}The Void wants you alive. It shares its darkest light to enhance your strength. Show them the power of the Void!",client);
+						}
+						case Chaos_Contained:
+						{
+							CPrintToChatAll("{darkred}Chaos overwhelms you as your life flashes before your eyes. Better finish this quick!",client);
 						}
 						default:
 						{

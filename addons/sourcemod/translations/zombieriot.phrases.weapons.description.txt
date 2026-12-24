@@ -6309,4 +6309,60 @@
     {
         "en" "damage against raid bosses."
     }
+	"Barracks Aslan Desc"
+	{
+		"en"		"Berserker. Attacks faster the lower its health."
+	}
+	"Barracks Sakratan Desc"
+	{
+		"en"		"Blows itself up on reaching an enemy. Can be killed first."
+	}
+	"Barracks Ursus Desc"
+	{
+		"en"		"Berserker. Attacks faster the lower its health."
+	}
+	"Barracks Runover Desc"
+	{
+		"en"		"Berserker. Blows itself up when low on health."
+	}
+	"Barracks Behemoth Desc"
+	{
+		"en"		"Heavy berserker. Attacks faster the lower its health."
+	}
+	"Barracks Chaos Swordsman Desc"
+	{
+		"en"		"Super melee. Sets off four blasts when low on health."
+	}
+	"Barracks Ahim Desc"
+	{
+		"en"		"Throws cleavers, cuts up close."
+	}
+	"Barracks Archosauria Desc"
+	{
+		"en"		"Slow firing marksman."
+	}
+	"Barracks Frost Hunter Desc"
+	{
+		"en"		"Short ranged gun and knife. May freeze its targets."
+	}
+	"Barracks Winter Sniper Desc"
+	{
+		"en"		"Long ranged sniper. May freeze its targets."
+	}
+	"Barracks Chaos Mage Desc"
+	{
+		"en"		"Ranged caster."
+	}
+	"Barracks Mini Steam Desc"
+	{
+		"en"		"Super ranged. Rocket volleys, explodes when it dies."
+	}
+	"Barracks Infused Purge Desc"
+	{
+		"en"		"Super unit. Shotgun, then SMG and rockets, then a suicide charge."
+	}
+	"Barely Contained Chaos Desc"
+	{
+		"en"		"Chaos can no longer harm you, though it may take the wheel..."
+	}
 }

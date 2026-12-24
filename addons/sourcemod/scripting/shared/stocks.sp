@@ -1393,6 +1393,10 @@ stock int HealEntityGlobal(int healer,
 {
 	if(receiver <= 0)
 		return 0;
+#if defined ZR
+	if(HealTotal > 0.0 && receiver <= MaxClients && BarracksChaos_HealBlocked(receiver))
+		return 0;
+#endif
 	/*
 		MaxHealPermitted is used for HealEntityViaFloat
 		Good for ammo based healing.
