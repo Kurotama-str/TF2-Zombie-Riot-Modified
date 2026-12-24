@@ -5,6 +5,7 @@ static float ExplodeAt[MAXENTITIES];
 
 void Barracks_Chaos_Sakratan_Precache()
 {
+	PrecacheSound("vo/demoman_specialcompleted12.mp3");
 	PrecacheModel("models/player/demo.mdl");
 
 	NPCData data;
@@ -88,7 +89,8 @@ public void BarrackChaosSakratan_ClotThink(int iNPC)
 		else if(flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED)
 		{
 			npc.AddGesture("ACT_MP_ATTACK_STAND_MELEE");
-			BarracksChaos_Sound(npc.index, "weapons/demo_sword_swing1.wav");
+			// "Kablooie!", high pitched
+			EmitSoundToAll("vo/demoman_specialcompleted12.mp3", npc.index, SNDCHAN_VOICE, 75, _, 0.7, 140);
 			ExplodeAt[npc.index] = GameTime + 0.5;
 		}
 

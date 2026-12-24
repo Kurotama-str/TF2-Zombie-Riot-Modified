@@ -6,6 +6,7 @@ static int BlastsLeft[MAXENTITIES];
 
 void Barracks_Chaos_Swordsman_Precache()
 {
+	PrecacheSound("npc/combine_soldier/vo/gosharpgosharp.wav");
 	PrecacheModel(COMBINE_CUSTOM_MODEL);
 
 	NPCData data;
@@ -99,7 +100,7 @@ public void BarrackChaosSwordsman_ClotThink(int iNPC)
 		}
 		else if(flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED && BarracksChaos_HealthRatio(npc.index) < 0.25)
 		{
-			BarracksChaos_Sound(npc.index, "mvm/sentrybuster/mvm_sentrybuster_spin.wav");
+			EmitSoundToAll("npc/combine_soldier/vo/gosharpgosharp.wav", npc.index, SNDCHAN_VOICE, 75, _, 0.7);
 			BlastsLeft[npc.index] = 4;
 			ExplodeAt[npc.index] = GameTime + 0.6;
 		}
@@ -111,7 +112,7 @@ public void BarrackChaosSwordsman_ClotThink(int iNPC)
 			{
 				float damage = BarracksChaos_Damage(npc.index, 7000.0, 0);
 				BarracksChaos_Sound(npc.index, "weapons/blade_slice_2.wav");
-				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_MELEE, vecHit);
+				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_MELEE, vecHit);
 			}
 		}
 

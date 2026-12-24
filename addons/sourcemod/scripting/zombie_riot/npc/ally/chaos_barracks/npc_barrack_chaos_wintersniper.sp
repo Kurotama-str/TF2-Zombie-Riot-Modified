@@ -81,7 +81,7 @@ public void BarrackChaosWinterSniper_ClotThink(int iNPC)
 			BarracksChaos_Sound(npc.index, "weapons/sniper_rifle_classic_shoot.wav");
 			npc.FaceTowards(vecTarget, 30000.0);
 			BarracksChaos_Tracer(npc.m_iWearable1, vecTarget);
-			BarracksChaos_Hit(npc.index, npc.m_iTarget, BarracksChaos_Damage(npc.index, 4800.0, 1), DMG_BULLET, BARRACKS_CHAOS_CRYO_RANGED, vecTarget);
+			BarracksChaos_ColdHit(npc.index, npc.m_iTarget, BarracksChaos_Damage(npc.index, 4800.0, 1), DMG_BULLET, BARRACKS_CHAOS_CRYO_CHANCE_RANGED, vecTarget);
 		}
 
 		BarrackBody_ThinkMove(npc.index, 175.0, "ACT_MP_STAND_PRIMARY", "ACT_MP_RUN_PRIMARY", 550.0 * 550.0);

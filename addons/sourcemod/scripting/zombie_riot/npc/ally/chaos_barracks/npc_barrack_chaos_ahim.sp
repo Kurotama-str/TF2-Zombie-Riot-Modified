@@ -92,7 +92,7 @@ public void BarrackChaosAhim_ClotThink(int iNPC)
 			{
 				float damage = BarracksChaos_Damage(npc.index, 200.0, 0);
 				BarracksChaos_Sound(npc.index, "weapons/blade_slice_2.wav");
-				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_MELEE, vecHit);
+				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_MELEE, vecHit);
 			}
 		}
 		else
@@ -138,7 +138,7 @@ public void BarrackChaosAhim_Touch(int entity, int target)
 	if(target > 0 && target < MAXENTITIES && IsValidEntity(owner) && IsValidEnemy(owner, target, true, true))
 	{
 		float vecHit[3]; WorldSpaceCenter(target, vecHit);
-		BarracksChaos_Hit(owner, target, ProjectileDamage[entity], DMG_BULLET, BARRACKS_CHAOS_CRYO_RANGED, vecHit);
+		BarracksChaos_Hit(owner, target, ProjectileDamage[entity], DMG_BULLET, BARRACKS_CHAOS_RANGED, vecHit);
 	}
 
 	RemoveEntity(entity);

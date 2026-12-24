@@ -1,15 +1,19 @@
 #pragma semicolon 1
 #pragma newdecls required
 
-#define BARRACKS_CHAOS_CRYO_MELEE	0.6
-#define BARRACKS_CHAOS_CRYO_RANGED	0.4
+// Share of the damage dealt that is added as chaos elemental damage, doubled on Marked targets
+#define BARRACKS_CHAOS_MELEE	0.3
+#define BARRACKS_CHAOS_RANGED	0.2
+// Cold units instead have a chance to add half of it as cryo, all of it on Marked targets
+#define BARRACKS_CHAOS_CRYO_CHANCE_MELEE	0.3
+#define BARRACKS_CHAOS_CRYO_CHANCE_RANGED	0.2
 
 // Only valid during a BarracksChaos_Explode call
 static int ExplodeUnit;
 static int ExplodeHits;
 static float ExplodeStep;
 static float ExplodeMin;
-static float ExplodeCryo;
+static float ExplodeElement;
 
 static const char g_SharedSounds[][] =
 {
@@ -38,7 +42,9 @@ void Barracks_Chaos_Shared_Precache()
 
 void BarracksChaos_Sound(int entity, const char[] sound, int channel = SNDCHAN_AUTO)
 {
-	EmitSoundToAll(sound, entity, channel, NORMAL_ZOMBIE_SOUNDLEVEL, _, NORMAL_ZOMBIE_VOLUME);
+	// Quieter for the small units, Mini Steam and Purge stay a bit louder
+	bool big = GetEntPropFloat(entity, Prop_Send, "m_flModelScale") > 0.6;
+	EmitSoundToAll(sound, entity, channel, big ? 80 : 70, _, big ? 0.75 : 0.5);
 }
 
 float BarracksChaos_HealthRatio(int entity)
@@ -46,7 +52,7 @@ float BarracksChaos_HealthRatio(int entity)
 	return float(GetEntProp(entity, Prop_Data, "m_iHealth")) / float(ReturnEntityMaxHealth(entity));
 }
 
-// Up to +50% damage, reached at 25% health
+// Attack speed multiplier, up to +50% at 25% health
 float BarracksChaos_Berserk(int entity)
 {
 	float missing = (1.0 - BarracksChaos_HealthRatio(entity)) / 0.75;
@@ -64,22 +70,38 @@ float BarracksChaos_Damage(int unit, float damage, int damagetype)
 	return Barracks_UnitExtraDamageCalc(unit, GetClientOfUserId(npc.OwnerUserId), damage, damagetype);
 }
 
-void BarracksChaos_Cryo(int unit, int target, float damage, float multi)
+void BarracksChaos_Element(int unit, int target, float damage, float multi)
 {
 	if(!IsValidEntity(target) || b_NpcHasDied[target])
 		return;
 
 	BarrackBody npc = view_as<BarrackBody>(unit);
 	int client = GetClientOfUserId(npc.OwnerUserId);
-	Elemental_AddCyroDamage(target, client ? client : unit, RoundToCeil(damage * multi), 1);
+	if(HasSpecificBuff(target, "Marked"))
+		multi *= 2.0;
+
+	Elemental_AddChaosDamage(target, client ? client : unit, RoundToCeil(damage * multi));
 }
 
 // damage is already upgraded, see BarracksChaos_Damage
-void BarracksChaos_Hit(int unit, int target, float damage, int damageflags, float cryo, const float vecHit[3])
+void BarracksChaos_Hit(int unit, int target, float damage, int damageflags, float element, const float vecHit[3])
 {
 	BarrackBody npc = view_as<BarrackBody>(unit);
 	SDKHooks_TakeDamage(target, unit, GetClientOfUserId(npc.OwnerUserId), damage, damageflags, -1, _, vecHit);
-	BarracksChaos_Cryo(unit, target, damage, cryo);
+	BarracksChaos_Element(unit, target, damage, element);
+}
+
+void BarracksChaos_ColdHit(int unit, int target, float damage, int damageflags, float chance, const float vecHit[3])
+{
+	BarrackBody npc = view_as<BarrackBody>(unit);
+	int client = GetClientOfUserId(npc.OwnerUserId);
+	SDKHooks_TakeDamage(target, unit, client, damage, damageflags, -1, _, vecHit);
+
+	if(IsValidEntity(target) && !b_NpcHasDied[target] && GetRandomFloat(0.0, 1.0) < chance)
+	{
+		float multi = HasSpecificBuff(target, "Marked") ? 1.0 : 0.5;
+		Elemental_AddCyroDamage(target, client ? client : unit, RoundToCeil(damage * multi), 1);
+	}
 }
 
 // Returns the enemy that got hit this think, otherwise 0
@@ -122,7 +144,7 @@ int BarracksChaos_Melee(BarrackBody npc, float GameTime, bool inRange, float rat
 }
 
 // step < 0 keeps the default explosion falloff, otherwise each further target takes that much less down to min
-void BarracksChaos_Explode(int unit, const float pos[3], float damage, float radius, float cryo, float step = -1.0, float lowest = 0.0)
+void BarracksChaos_Explode(int unit, const float pos[3], float damage, float radius, float element, float step = -1.0, float lowest = 0.0)
 {
 	BarrackBody npc = view_as<BarrackBody>(unit);
 	int owner = GetClientOfUserId(npc.OwnerUserId);
@@ -131,7 +153,7 @@ void BarracksChaos_Explode(int unit, const float pos[3], float damage, float rad
 	ExplodeHits = 0;
 	ExplodeStep = step;
 	ExplodeMin = lowest;
-	ExplodeCryo = cryo;
+	ExplodeElement = element;
 
 	float center[3];
 	center = pos;
@@ -151,16 +173,16 @@ static float BarracksChaos_ExplodePre(int attacker, int victim, float &damage, i
 
 static void BarracksChaos_ExplodePost(int attacker, int victim, float damage, int weapon)
 {
-	BarracksChaos_Cryo(ExplodeUnit, victim, damage, ExplodeCryo);
+	BarracksChaos_Element(ExplodeUnit, victim, damage, ExplodeElement);
 }
 
 // Explosion centered on the unit itself
-void BarracksChaos_SelfExplode(int unit, float damage, float radius, float step = -1.0, float lowest = 0.0)
+void BarracksChaos_SelfExplode(int unit, float damage, float radius, float step = -1.0, float lowest = 0.0, const char[] particle = "ExplosionCore_MidAir")
 {
 	float pos[3]; WorldSpaceCenter(unit, pos);
-	TE_Particle("asplode_hoodoo", pos, NULL_VECTOR, NULL_VECTOR, _, _, _, _, _, _, _, _, _, _, 0.0);
+	TE_Particle(particle, pos, NULL_VECTOR, NULL_VECTOR, _, _, _, _, _, _, _, _, _, _, 0.0);
 	BarracksChaos_Sound(unit, "weapons/explode1.wav");
-	BarracksChaos_Explode(unit, pos, damage, radius, BARRACKS_CHAOS_CRYO_RANGED, step, lowest);
+	BarracksChaos_Explode(unit, pos, damage, radius, BARRACKS_CHAOS_RANGED, step, lowest);
 }
 
 void BarracksChaos_Tracer(int weapon, const float vecTarget[3])

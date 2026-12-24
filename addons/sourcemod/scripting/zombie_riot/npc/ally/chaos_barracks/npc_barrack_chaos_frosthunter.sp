@@ -95,7 +95,7 @@ public void BarrackChaosFrostHunter_ClotThink(int iNPC)
 			{
 				float damage = BarracksChaos_Damage(npc.index, 1000.0, 0);
 				BarracksChaos_Sound(npc.index, "weapons/blade_slice_2.wav");
-				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_MELEE, vecHit);
+				BarracksChaos_ColdHit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_CHANCE_MELEE, vecHit);
 			}
 		}
 		else
@@ -118,7 +118,7 @@ public void BarrackChaosFrostHunter_ClotThink(int iNPC)
 				BarracksChaos_Sound(npc.index, "weapons/scatter_gun_shoot.wav");
 				npc.FaceTowards(vecTarget, 30000.0);
 				BarracksChaos_Tracer(npc.m_iWearable1, vecTarget);
-				BarracksChaos_Hit(npc.index, npc.m_iTarget, BarracksChaos_Damage(npc.index, 750.0, 1), DMG_BULLET, BARRACKS_CHAOS_CRYO_RANGED, vecTarget);
+				BarracksChaos_ColdHit(npc.index, npc.m_iTarget, BarracksChaos_Damage(npc.index, 750.0, 1), DMG_BULLET, BARRACKS_CHAOS_CRYO_CHANCE_RANGED, vecTarget);
 			}
 		}
 

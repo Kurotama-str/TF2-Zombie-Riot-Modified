@@ -98,7 +98,7 @@ public void BarrackChaosMage_Touch(int entity, int target)
 	if(target > 0 && target < MAXENTITIES && IsValidEntity(owner) && IsValidEnemy(owner, target, true, true))
 	{
 		float vecHit[3]; WorldSpaceCenter(target, vecHit);
-		BarracksChaos_Hit(owner, target, ProjectileDamage[entity], DMG_BULLET, BARRACKS_CHAOS_CRYO_RANGED, vecHit);
+		BarracksChaos_Hit(owner, target, ProjectileDamage[entity], DMG_BULLET, BARRACKS_CHAOS_RANGED, vecHit);
 	}
 
 	int particle = EntRefToEntIndex(i_WandParticle[entity]);

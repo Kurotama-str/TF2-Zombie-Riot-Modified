@@ -74,12 +74,12 @@ public void BarrackChaosAslan_ClotThink(int iNPC)
 		}
 
 		float vecHit[3];
-		int target = BarracksChaos_Melee(npc, GameTime, flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED, 1.0, "ACT_MP_ATTACK_STAND_MELEE_ALLCLASS", "weapons/knife_swing.wav", vecHit);
+		int target = BarracksChaos_Melee(npc, GameTime, flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED, 1.0 / BarracksChaos_Berserk(npc.index), "ACT_MP_ATTACK_STAND_MELEE_ALLCLASS", "weapons/knife_swing.wav", vecHit);
 		if(target)
 		{
-			float damage = BarracksChaos_Damage(npc.index, 240.0, 0) * BarracksChaos_Berserk(npc.index);
+			float damage = BarracksChaos_Damage(npc.index, 240.0, 0);
 			BarracksChaos_Sound(npc.index, "weapons/blade_slice_2.wav");
-			BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_MELEE, vecHit);
+			BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_MELEE, vecHit);
 		}
 
 		BarrackBody_ThinkMove(npc.index, 225.0, "ACT_MP_STAND_MELEE_ALLCLASS", "ACT_MP_RUN_MELEE_ALLCLASS");

@@ -5,6 +5,7 @@ static float ExplodeAt[MAXENTITIES];
 
 void Barracks_Chaos_Runover_Precache()
 {
+	PrecacheSound("vo/demoman_specialcompleted11.mp3");
 	PrecacheModel("models/player/demo.mdl");
 
 	NPCData data;
@@ -86,18 +87,18 @@ public void BarrackChaosRunover_ClotThink(int iNPC)
 		else if(flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED && BarracksChaos_HealthRatio(npc.index) < 0.25)
 		{
 			npc.AddGesture("ACT_MP_ATTACK_STAND_ITEM1");
-			BarracksChaos_Sound(npc.index, "mvm/sentrybuster/mvm_sentrybuster_spin.wav");
+			EmitSoundToAll("vo/demoman_specialcompleted11.mp3", npc.index, SNDCHAN_VOICE, 75, _, 0.7);
 			ExplodeAt[npc.index] = GameTime + 1.0;
 		}
 		else
 		{
 			float vecHit[3];
-			int target = BarracksChaos_Melee(npc, GameTime, flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED, 1.0, "ACT_MP_ATTACK_STAND_ITEM1", "weapons/demo_sword_swing1.wav", vecHit);
+			int target = BarracksChaos_Melee(npc, GameTime, flDistanceToTarget < NORMAL_ENEMY_MELEE_RANGE_FLOAT_SQUARED, 1.0 / BarracksChaos_Berserk(npc.index), "ACT_MP_ATTACK_STAND_ITEM1", "weapons/demo_sword_swing1.wav", vecHit);
 			if(target)
 			{
-				float damage = BarracksChaos_Damage(npc.index, 1500.0, 0) * BarracksChaos_Berserk(npc.index);
+				float damage = BarracksChaos_Damage(npc.index, 1500.0, 0);
 				BarracksChaos_Sound(npc.index, "weapons/blade_slice_2.wav");
-				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_CRYO_MELEE, vecHit);
+				BarracksChaos_Hit(npc.index, target, damage, DMG_CLUB, BARRACKS_CHAOS_MELEE, vecHit);
 			}
 		}
 

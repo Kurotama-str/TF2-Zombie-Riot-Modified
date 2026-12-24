@@ -4,6 +4,8 @@
 static float ProjectileDamage[MAXENTITIES];
 static float DeathAt[MAXENTITIES];
 static int ShotsFired[MAXENTITIES];
+static int ReloadsLeft[MAXENTITIES];
+static float NextReload[MAXENTITIES];
 
 void Barracks_Chaos_MajorSteam_Precache()
 {
@@ -39,6 +41,7 @@ methodmap BarrackChaosMajorSteam < BarrackBody
 		func_NPCOnTakeDamage[npc.index] = BarrackChaosMajorSteam_OnTakeDamage;
 		func_NPCDeath[npc.index] = BarrackChaosMajorSteam_NPCDeath;
 		func_NPCThink[npc.index] = BarrackChaosMajorSteam_ClotThink;
+		func_NPCAnimEvent[npc.index] = BarrackChaosMajorSteam_HandleAnimEvent;
 
 		npc.m_flSpeed = 100.0;
 
@@ -51,10 +54,18 @@ methodmap BarrackChaosMajorSteam < BarrackBody
 
 		DeathAt[npc.index] = 0.0;
 		ShotsFired[npc.index] = 0;
+		ReloadsLeft[npc.index] = 0;
 		b_NpcUnableToDie[npc.index] = true;
 
 		return npc;
 	}
+}
+
+// Giant footsteps, pitched up and quieter to match its size
+void BarrackChaosMajorSteam_HandleAnimEvent(int entity, int event)
+{
+	if(IsWalkEvent(event))
+		EmitSoundToAll(g_PanzerStepSound[GetRandomInt(0, sizeof(g_PanzerStepSound) - 1)], entity, SNDCHAN_AUTO, 70, _, 0.45, 130);
 }
 
 public void BarrackChaosMajorSteam_ClotThink(int iNPC)
@@ -66,7 +77,7 @@ public void BarrackChaosMajorSteam_ClotThink(int iNPC)
 		npc.Update();
 		if(DeathAt[npc.index] < GameTime)
 		{
-			BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 10000.0, 1), 250.0, 0.1, 0.5);
+			BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 10000.0, 1), 250.0, 0.1, 0.5, "asplode_hoodoo");
 			b_NpcUnableToDie[npc.index] = false;
 			b_NpcIsInvulnerable[npc.index] = false;
 			SmiteNpcToDeath(npc.index);
@@ -110,8 +121,17 @@ public void BarrackChaosMajorSteam_ClotThink(int iNPC)
 			{
 				ShotsFired[npc.index] = 0;
 				npc.m_flNextRangedAttack = GameTime + (8.0 * npc.BonusFireRate);
-				npc.AddGesture("ACT_MP_RELOAD_STAND_PRIMARY");
+				ReloadsLeft[npc.index] = 4;
+				NextReload[npc.index] = GameTime + (0.5 * npc.BonusFireRate);
 			}
+		}
+
+		// One reload motion per rocket over the downtime
+		if(ReloadsLeft[npc.index] && NextReload[npc.index] < GameTime)
+		{
+			ReloadsLeft[npc.index]--;
+			NextReload[npc.index] = GameTime + (1.8 * npc.BonusFireRate);
+			npc.AddGesture("ACT_MP_RELOAD_STAND_PRIMARY", _, _, _, 0.5);
 		}
 
 		// Keeps 300 at full health, down to 100 as it gets hurt
@@ -128,7 +148,7 @@ public void BarrackChaosMajorSteam_Touch(int entity, int target)
 		float pos[3]; GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
 		TE_Particle("ExplosionCore_MidAir", pos, NULL_VECTOR, NULL_VECTOR, _, _, _, _, _, _, _, _, _, _, 0.0);
 		EmitAmbientSound("weapons/explode1.wav", pos);
-		BarracksChaos_Explode(owner, pos, ProjectileDamage[entity], 150.0, BARRACKS_CHAOS_CRYO_RANGED, 0.25, 0.25);
+		BarracksChaos_Explode(owner, pos, ProjectileDamage[entity], 150.0, BARRACKS_CHAOS_RANGED, 0.25, 0.25);
 	}
 
 	int particle = EntRefToEntIndex(i_WandParticle[entity]);
