@@ -5,7 +5,7 @@
 
 #define BARRACKS_CHAOS_CONTROL_CHANCE		0.15	// Per chaos hit taken
 #define BARRACKS_CHAOS_CONTROL_DURATION		3.0
-#define BARRACKS_CHAOS_CONTROL_COOLDOWN		30.0
+#define BARRACKS_CHAOS_CONTROL_COOLDOWN		20.0
 #define BARRACKS_CHAOS_CONTROL_RESIST		0.2		// Damage taken while out of control
 #define BARRACKS_CHAOS_CONTROL_RESIST_RAID	0.6
 
@@ -96,7 +96,10 @@ void BarracksChaos_TryLoseControl(int client)
 	SetVariantInt(1);
 	AcceptEntityInput(client, "SetForcedTauntCam");
 	EmitSoundToClient(client, "player/souls_receive1.wav");
-	PrintCenterText(client, "Chaos takes over!");
+	if(b_EnableClutterSetting[client])
+		ShowGameText(client, "leaderboard_streak", _, "Chaos takes over!");
+
+	CPrintToChat(client, "{cyan}Chaos takes over!");
 }
 
 static void BarracksChaos_EndControl(int client)

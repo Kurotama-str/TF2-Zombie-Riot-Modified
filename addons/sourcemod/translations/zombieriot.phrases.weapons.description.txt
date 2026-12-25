@@ -6409,13 +6409,13 @@
 	{
 		"en"		"Ranged caster."
 	}
-	"Barracks Mini Steam Desc"
+	"Barracks Minor Steam Desc"
 	{
-		"en"		"Super ranged. Rocket volleys, explodes when it dies."
+		"en"		"Super ranged. Rocket volleys, explodes when it dies. Takes 2 supply."
 	}
 	"Barracks Infused Purge Desc"
 	{
-		"en"		"Super unit. Shotgun, then SMG and rockets, then a suicide charge."
+		"en"		"Super unit. Shotgun, then SMG and rockets, then a suicide charge. Takes 3 supply."
 	}
 	"Barely Contained Chaos Desc"
 	{

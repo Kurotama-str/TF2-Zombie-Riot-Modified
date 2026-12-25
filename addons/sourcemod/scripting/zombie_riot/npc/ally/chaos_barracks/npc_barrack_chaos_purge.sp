@@ -6,12 +6,18 @@
 #define PURGE_MINIGUN		2
 #define PURGE_CHARGE		3
 
+#define PURGE_MINIGUN_HEALTH	0.6
+#define PURGE_CHARGE_HEALTH		0.2
+#define PURGE_BURST_WINDOW		1.0		// Falling to a phase faster than this shields it
+
 static float ProjectileDamage[MAXENTITIES];
 static int Phase[MAXENTITIES];
 static float PhaseEnd[MAXENTITIES];
 static float NextBarrage[MAXENTITIES];
 static int RocketsLeft[MAXENTITIES];
 static bool Spinning[MAXENTITIES];
+static float LastFull[MAXENTITIES];
+static float LastAboveHalf[MAXENTITIES];
 
 void Barracks_Chaos_Purge_Precache()
 {
@@ -47,11 +53,15 @@ methodmap BarrackChaosPurge < BarrackBody
 
 		npc.m_iBleedType = BLEEDTYPE_NORMAL;
 
-		func_NPCOnTakeDamage[npc.index] = BarrackBody_OnTakeDamage;
+		func_NPCOnTakeDamage[npc.index] = BarrackChaosPurge_OnTakeDamage;
 		func_NPCDeath[npc.index] = BarrackChaosPurge_NPCDeath;
 		func_NPCThink[npc.index] = BarrackChaosPurge_ClotThink;
 
 		npc.m_flSpeed = 300.0;
+
+		// Base resistance, the transition one multiplies with it
+		npc.m_flMeleeArmor = 0.75;
+		npc.m_flRangedArmor = 0.75;
 
 		npc.m_iWearable2 = npc.EquipItem("head", "models/workshop/player/items/all_class/spr17_wingman/spr17_wingman_heavy.mdl");
 		npc.m_iWearable3 = npc.EquipItem("head", "models/workshop/player/items/heavy/sbox2014_war_pants/sbox2014_war_pants.mdl");
@@ -71,6 +81,8 @@ methodmap BarrackChaosPurge < BarrackBody
 		NextBarrage[npc.index] = 0.0;
 		RocketsLeft[npc.index] = 0;
 		Spinning[npc.index] = false;
+		LastFull[npc.index] = GetGameTime();
+		LastAboveHalf[npc.index] = GetGameTime();
 		npc.m_iWearable1 = npc.EquipItem("head", "models/workshop/weapons/c_models/c_russian_riot/c_russian_riot.mdl");
 
 		return npc;
@@ -94,11 +106,17 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 		}
 
 		float health = BarracksChaos_HealthRatio(npc.index);
-		if(Phase[npc.index] != PURGE_CHARGE && health < 0.2)
+		if(health >= 0.99)
+			LastFull[npc.index] = GetGameTime();
+
+		if(health > 0.5)
+			LastAboveHalf[npc.index] = GetGameTime();
+
+		if(Phase[npc.index] != PURGE_CHARGE && health < PURGE_CHARGE_HEALTH)
 		{
 			BarrackChaosPurge_SetPhase(npc, PURGE_CHARGE);
 		}
-		else if(Phase[npc.index] == PURGE_SHOTGUN && health < 0.6)
+		else if(Phase[npc.index] == PURGE_SHOTGUN && health < PURGE_MINIGUN_HEALTH)
 		{
 			BarrackChaosPurge_SetPhase(npc, PURGE_TRANSITION);
 			PhaseEnd[npc.index] = GameTime + 3.0;
@@ -186,6 +204,7 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 					{
 						BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 60000.0, 1), 200.0, _, _, "asplode_hoodoo");
 						BarracksChaos_Sound(npc.index, "mvm/mvm_tank_explode.wav");
+						BarrackChaosPurge_SetShield(npc.index, false);
 						SmiteNpcToDeath(npc.index);
 						return;
 					}
@@ -203,6 +222,45 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 		if(!firing)
 			BarrackChaosPurge_StopMinigun(npc);
 	}
+}
+
+// Invincible, walked through and left alone by enemies
+static void BarrackChaosPurge_SetShield(int entity, bool enable)
+{
+	b_NpcIsInvulnerable[entity] = enable;
+	b_ThisEntityIgnored[entity] = enable;
+}
+
+// A burst that reaches a phase too fast stops at its threshold and shields that phase
+public Action BarrackChaosPurge_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	Action action = BarrackBody_OnTakeDamage(victim, attacker, inflictor, damage, damagetype, weapon, damageForce, damagePosition, damagecustom);
+	if(attacker < 1 || CheckInHud() || Phase[victim] == PURGE_CHARGE)
+		return action;
+
+	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
+	float maxHealth = float(ReturnEntityMaxHealth(victim));
+	float gameTime = GetGameTime();
+
+	int minigun = RoundToCeil(maxHealth * PURGE_MINIGUN_HEALTH) - 1;
+	int charge = RoundToCeil(maxHealth * PURGE_CHARGE_HEALTH) - 1;
+	int threshold;
+	if(Phase[victim] == PURGE_SHOTGUN && health > minigun && gameTime - LastFull[victim] < PURGE_BURST_WINDOW && health - damage <= minigun)
+	{
+		threshold = minigun;
+	}
+	else if(health > charge && gameTime - LastAboveHalf[victim] < PURGE_BURST_WINDOW && health - damage <= charge)
+	{
+		threshold = charge;
+	}
+	else
+	{
+		return action;
+	}
+
+	damage = float(health - threshold);
+	BarrackChaosPurge_SetShield(victim, true);
+	return Plugin_Changed;
 }
 
 static void BarrackChaosPurge_SetWeapon(BarrackChaosPurge npc, const char[] model)
@@ -233,6 +291,10 @@ static void BarrackChaosPurge_SetPhase(BarrackChaosPurge npc, int phase)
 		npc.m_flMeleeArmor *= 2.0;
 		npc.m_flRangedArmor *= 2.0;
 	}
+
+	// The charge keeps the shield until it blows up
+	if(phase == PURGE_MINIGUN)
+		BarrackChaosPurge_SetShield(npc.index, false);
 
 	Phase[npc.index] = phase;
 	PhaseEnd[npc.index] = 0.0;
@@ -329,6 +391,7 @@ void BarrackChaosPurge_NPCDeath(int entity)
 {
 	BarrackChaosPurge npc = view_as<BarrackChaosPurge>(entity);
 	BarrackChaosPurge_StopMinigun(npc);
+	BarrackChaosPurge_SetShield(npc.index, false);
 	if(IsValidEntity(npc.m_iWearable8))
 		RemoveEntity(npc.m_iWearable8);
 

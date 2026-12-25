@@ -12,7 +12,7 @@ void Barracks_Chaos_MajorSteam_Precache()
 	PrecacheModel("models/bots/soldier_boss/bot_soldier_boss.mdl");
 
 	NPCData data;
-	strcopy(data.Name, sizeof(data.Name), "Barracks Mini Steam");
+	strcopy(data.Name, sizeof(data.Name), "Barracks Minor Steam");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_barrack_chaos_majorsteam");
 	strcopy(data.Icon, sizeof(data.Icon), "");
 	data.IconCustom = false;

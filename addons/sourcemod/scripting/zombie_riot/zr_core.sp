@@ -2613,7 +2613,7 @@ void TriggerLastmanLogic(int killed, int Hurtviasdkhook)
 						}
 						case Chaos_Contained:
 						{
-							CPrintToChatAll("{darkred}Chaos overwhelms you as your life flashes before your eyes. Better finish this quick!",client);
+							CPrintToChatAll("{cyan}Chaos overwhelms you as your life flashes before your eyes. Better finish this quick!",client);
 						}
 						default:
 						{

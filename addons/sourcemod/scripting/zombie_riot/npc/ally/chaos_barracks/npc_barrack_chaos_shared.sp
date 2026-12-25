@@ -42,7 +42,7 @@ void Barracks_Chaos_Shared_Precache()
 
 void BarracksChaos_Sound(int entity, const char[] sound, int channel = SNDCHAN_AUTO)
 {
-	// Quieter for the small units, Mini Steam and Purge stay a bit louder
+	// Quieter for the small units, Minor Steam and Purge stay a bit louder
 	bool big = GetEntPropFloat(entity, Prop_Send, "m_flModelScale") > 0.6;
 	EmitSoundToAll(sound, entity, channel, big ? 80 : 70, _, big ? 0.75 : 0.5);
 }

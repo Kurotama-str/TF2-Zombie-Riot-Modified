@@ -8566,9 +8566,9 @@
 	{
 		"en"		"Chaos Mage"
 	}
-	"Barracks Mini Steam"
+	"Barracks Minor Steam"
 	{
-		"en"		"Mini Steam"
+		"en"		"Minor Steam"
 	}
 	"Barracks Infused Purge"
 	{
