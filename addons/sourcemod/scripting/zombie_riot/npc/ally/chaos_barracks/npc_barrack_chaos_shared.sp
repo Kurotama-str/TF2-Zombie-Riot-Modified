@@ -176,6 +176,14 @@ static void BarracksChaos_ExplodePost(int attacker, int victim, float damage, in
 	BarracksChaos_Element(ExplodeUnit, victim, damage, ExplodeElement);
 }
 
+// Half damage taken for the rest of its life, call once when the kamikaze attack starts
+void BarracksChaos_KamikazeResist(int unit)
+{
+	BarrackBody npc = view_as<BarrackBody>(unit);
+	npc.m_flMeleeArmor *= 0.5;
+	npc.m_flRangedArmor *= 0.5;
+}
+
 // Explosion centered on the unit itself
 void BarracksChaos_SelfExplode(int unit, float damage, float radius, float step = -1.0, float lowest = 0.0, const char[] particle = "ExplosionCore_MidAir")
 {

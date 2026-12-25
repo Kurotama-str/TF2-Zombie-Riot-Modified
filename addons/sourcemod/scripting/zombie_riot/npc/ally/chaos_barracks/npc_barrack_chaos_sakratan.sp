@@ -92,6 +92,7 @@ public void BarrackChaosSakratan_ClotThink(int iNPC)
 			// "Kablooie!", high pitched
 			EmitSoundToAll("vo/demoman_specialcompleted12.mp3", npc.index, SNDCHAN_VOICE, 75, _, 0.7, 140);
 			ExplodeAt[npc.index] = GameTime + 0.5;
+			BarracksChaos_KamikazeResist(npc.index);
 		}
 
 		BarrackBody_ThinkMove(npc.index, 175.0, "ACT_MP_STAND_MELEE", "ACT_MP_RUN_MELEE");

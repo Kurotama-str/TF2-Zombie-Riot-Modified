@@ -103,6 +103,7 @@ public void BarrackChaosSwordsman_ClotThink(int iNPC)
 			EmitSoundToAll("npc/combine_soldier/vo/gosharpgosharp.wav", npc.index, SNDCHAN_VOICE, 75, _, 0.7);
 			BlastsLeft[npc.index] = 4;
 			ExplodeAt[npc.index] = GameTime + 0.6;
+			BarracksChaos_KamikazeResist(npc.index);
 		}
 		else
 		{

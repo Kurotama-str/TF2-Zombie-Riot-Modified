@@ -7,8 +7,14 @@
 #define PURGE_CHARGE		3
 
 #define PURGE_MINIGUN_HEALTH	0.6
-#define PURGE_CHARGE_HEALTH		0.2
-#define PURGE_BURST_WINDOW		1.0		// Falling to a phase faster than this shields it
+#define PURGE_BURST_WINDOW		1.0		// Falling to the minigun phase faster than this shields it
+#define PURGE_CHARGE_MAX_TIME	6.0		// Blows up on the spot if it never reaches anything
+
+#define PURGE_TRAMPLE_DAMAGE	1000.0
+#define PURGE_TRAMPLE_RADIUS	100.0
+#define PURGE_TRAMPLE_MAX_HIT	10
+#define PURGE_TRAMPLE_KNOCKBACK	200.0
+#define PURGE_TRAMPLE_KNOCKBACK_RAID	20.0
 
 static float ProjectileDamage[MAXENTITIES];
 static int Phase[MAXENTITIES];
@@ -17,7 +23,13 @@ static float NextBarrage[MAXENTITIES];
 static int RocketsLeft[MAXENTITIES];
 static bool Spinning[MAXENTITIES];
 static float LastFull[MAXENTITIES];
-static float LastAboveHalf[MAXENTITIES];
+static float ChargeEnd[MAXENTITIES];
+static float NextTrample[MAXENTITIES];
+static int CmdBeforeLock[MAXENTITIES];
+static bool CmdLocked[MAXENTITIES];
+
+// Only valid during a BarrackChaosPurge_Trample call
+static int TrampleUnit;
 
 void Barracks_Chaos_Purge_Precache()
 {
@@ -82,7 +94,8 @@ methodmap BarrackChaosPurge < BarrackBody
 		RocketsLeft[npc.index] = 0;
 		Spinning[npc.index] = false;
 		LastFull[npc.index] = GetGameTime();
-		LastAboveHalf[npc.index] = GetGameTime();
+		b_NpcUnableToDie[npc.index] = true;
+		CmdLocked[npc.index] = false;
 		npc.m_iWearable1 = npc.EquipItem("head", "models/workshop/weapons/c_models/c_russian_riot/c_russian_riot.mdl");
 
 		return npc;
@@ -93,8 +106,39 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 {
 	BarrackChaosPurge npc = view_as<BarrackChaosPurge>(iNPC);
 	float GameTime = GetGameTime(iNPC);
+	// Outside of ThinkStart so nothing can hold the explosion back
+	if(Phase[npc.index] == PURGE_CHARGE && (ChargeEnd[npc.index] < GameTime || (PhaseEnd[npc.index] && PhaseEnd[npc.index] < GameTime)))
+	{
+		BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 60000.0, 1), 200.0, _, _, "asplode_hoodoo");
+		BarracksChaos_Sound(npc.index, "mvm/mvm_tank_explode.wav");
+		SmiteNpcToDeath(npc.index);
+		return;
+	}
+
 	if(BarrackBody_ThinkStart(npc.index, GameTime))
 	{
+		// Shares the owner's last stand buff, but is stuck on aggressive for it
+		int owner = GetClientOfUserId(npc.OwnerUserId);
+		if(owner > 0 && HasSpecificBuff(owner, "Chaos Overflow"))
+		{
+			ApplyStatusEffect(npc.index, npc.index, "Chaos Overflow", 1.0);
+
+			if(!CmdLocked[npc.index])
+			{
+				CmdLocked[npc.index] = true;
+				CmdBeforeLock[npc.index] = npc.CmdOverride;
+			}
+			npc.CmdOverride = Command_Aggressive;
+		}
+		else if(CmdLocked[npc.index])
+		{
+			CmdLocked[npc.index] = false;
+
+			// The charge stays aggressive on its own
+			if(Phase[npc.index] != PURGE_CHARGE)
+				npc.CmdOverride = CmdBeforeLock[npc.index];
+		}
+
 		int client = BarrackBody_ThinkTarget(npc.index, true, GameTime);
 
 		float flDistanceToTarget = FAR_FUTURE;
@@ -109,14 +153,7 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 		if(health >= 0.99)
 			LastFull[npc.index] = GetGameTime();
 
-		if(health > 0.5)
-			LastAboveHalf[npc.index] = GetGameTime();
-
-		if(Phase[npc.index] != PURGE_CHARGE && health < PURGE_CHARGE_HEALTH)
-		{
-			BarrackChaosPurge_SetPhase(npc, PURGE_CHARGE);
-		}
-		else if(Phase[npc.index] == PURGE_SHOTGUN && health < PURGE_MINIGUN_HEALTH)
+		if(Phase[npc.index] == PURGE_SHOTGUN && health < PURGE_MINIGUN_HEALTH)
 		{
 			BarrackChaosPurge_SetPhase(npc, PURGE_TRANSITION);
 			PhaseEnd[npc.index] = GameTime + 3.0;
@@ -198,18 +235,13 @@ public void BarrackChaosPurge_ClotThink(int iNPC)
 				// Ignores follow and hold orders from here on
 				npc.CmdOverride = Command_Aggressive;
 
-				if(PhaseEnd[npc.index])
+				if(NextTrample[npc.index] < GameTime)
 				{
-					if(PhaseEnd[npc.index] < GameTime)
-					{
-						BarracksChaos_SelfExplode(npc.index, BarracksChaos_Damage(npc.index, 60000.0, 1), 200.0, _, _, "asplode_hoodoo");
-						BarracksChaos_Sound(npc.index, "mvm/mvm_tank_explode.wav");
-						BarrackChaosPurge_SetShield(npc.index, false);
-						SmiteNpcToDeath(npc.index);
-						return;
-					}
+					NextTrample[npc.index] = GameTime + 0.1;
+					BarrackChaosPurge_Trample(npc, client);
 				}
-				else if(flDistanceToTarget < (120.0 * 120.0))
+
+				if(!PhaseEnd[npc.index] && flDistanceToTarget < (120.0 * 120.0))
 				{
 					PhaseEnd[npc.index] = GameTime + 1.0;
 					EmitSoundToAll("vo/heavy_battlecry01.mp3", npc.index, SNDCHAN_VOICE, 80, _, 0.8);
@@ -231,7 +263,8 @@ static void BarrackChaosPurge_SetShield(int entity, bool enable)
 	b_ThisEntityIgnored[entity] = enable;
 }
 
-// A burst that reaches a phase too fast stops at its threshold and shields that phase
+// A burst that reaches the minigun phase too fast stops at its threshold and shields it
+// The killing hit instead heals it to full and starts the charge
 public Action BarrackChaosPurge_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	Action action = BarrackBody_OnTakeDamage(victim, attacker, inflictor, damage, damagetype, weapon, damageForce, damagePosition, damagecustom);
@@ -240,27 +273,52 @@ public Action BarrackChaosPurge_OnTakeDamage(int victim, int &attacker, int &inf
 
 	int health = GetEntProp(victim, Prop_Data, "m_iHealth");
 	float maxHealth = float(ReturnEntityMaxHealth(victim));
-	float gameTime = GetGameTime();
-
 	int minigun = RoundToCeil(maxHealth * PURGE_MINIGUN_HEALTH) - 1;
-	int charge = RoundToCeil(maxHealth * PURGE_CHARGE_HEALTH) - 1;
-	int threshold;
-	if(Phase[victim] == PURGE_SHOTGUN && health > minigun && gameTime - LastFull[victim] < PURGE_BURST_WINDOW && health - damage <= minigun)
+
+	if(Phase[victim] == PURGE_SHOTGUN && health > minigun && GetGameTime() - LastFull[victim] < PURGE_BURST_WINDOW && health - damage <= minigun)
 	{
-		threshold = minigun;
-	}
-	else if(health > charge && gameTime - LastAboveHalf[victim] < PURGE_BURST_WINDOW && health - damage <= charge)
-	{
-		threshold = charge;
-	}
-	else
-	{
-		return action;
+		damage = float(health - minigun);
+		BarrackChaosPurge_SetShield(victim, true);
+		return Plugin_Changed;
 	}
 
-	damage = float(health - threshold);
-	BarrackChaosPurge_SetShield(victim, true);
-	return Plugin_Changed;
+	if(damage >= health)
+	{
+		damage = 0.0;
+		SetEntProp(victim, Prop_Data, "m_iHealth", RoundToNearest(maxHealth));
+		b_NpcUnableToDie[victim] = false;
+		BarracksChaos_KamikazeResist(victim);
+		ChargeEnd[victim] = GetGameTime(victim) + PURGE_CHARGE_MAX_TIME;
+		NextTrample[victim] = 0.0;
+		BarrackChaosPurge_SetPhase(view_as<BarrackChaosPurge>(victim), PURGE_CHARGE);
+		return Plugin_Changed;
+	}
+
+	return action;
+}
+
+static void BarrackChaosPurge_Trample(BarrackChaosPurge npc, int client)
+{
+	TrampleUnit = npc.index;
+
+	float pos[3]; WorldSpaceCenter(npc.index, pos);
+	Explode_Logic_Custom(BarracksChaos_Damage(npc.index, PURGE_TRAMPLE_DAMAGE, 0), client > 0 ? client : npc.index, npc.index, -1, pos, PURGE_TRAMPLE_RADIUS, _, _, false, PURGE_TRAMPLE_MAX_HIT, .FunctionToCallOnHit = BarrackChaosPurge_TrampleHit);
+}
+
+static void BarrackChaosPurge_TrampleHit(int attacker, int victim, float damage, int weapon)
+{
+	BarracksChaos_Element(TrampleUnit, victim, damage, BARRACKS_CHAOS_MELEE);
+
+	if(!view_as<CClotBody>(victim).IsOnGround())
+		return;
+
+	float knockback = PURGE_TRAMPLE_KNOCKBACK;
+	if(b_thisNpcIsARaid[victim])
+		knockback = PURGE_TRAMPLE_KNOCKBACK_RAID;
+	else if(b_thisNpcIsABoss[victim])
+		knockback *= 0.5;
+
+	Custom_Knockback(TrampleUnit, victim, knockback, true);
 }
 
 static void BarrackChaosPurge_SetWeapon(BarrackChaosPurge npc, const char[] model)
@@ -292,7 +350,6 @@ static void BarrackChaosPurge_SetPhase(BarrackChaosPurge npc, int phase)
 		npc.m_flRangedArmor *= 2.0;
 	}
 
-	// The charge keeps the shield until it blows up
 	if(phase == PURGE_MINIGUN)
 		BarrackChaosPurge_SetShield(npc.index, false);
 

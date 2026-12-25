@@ -89,6 +89,7 @@ public void BarrackChaosRunover_ClotThink(int iNPC)
 			npc.AddGesture("ACT_MP_ATTACK_STAND_ITEM1");
 			EmitSoundToAll("vo/demoman_specialcompleted11.mp3", npc.index, SNDCHAN_VOICE, 75, _, 0.7);
 			ExplodeAt[npc.index] = GameTime + 1.0;
+			BarracksChaos_KamikazeResist(npc.index);
 		}
 		else
 		{
