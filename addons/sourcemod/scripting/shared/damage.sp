@@ -312,7 +312,7 @@ stock bool Damage_PlayerVictim(int victim, int &attacker, int &inflictor, float 
 #if defined ZR
 
 	
-	if(VIPBuilding_Active())
+	if(VIPBuilding_Active() && !(attacker > 0 && attacker < MAXENTITIES && b_NpcIgnoresTowerDefense[attacker]))
 		return true;
 	
 

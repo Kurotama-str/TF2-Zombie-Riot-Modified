@@ -3127,7 +3127,12 @@ void ApplyLastmanOrDyingOverlay(int client)
 	if(LastMann)
 	{
 		if(LastMannScreenEffect)
-			DoOverlay(client, "zombie_riot/filmgrain/filmgrain_4", 1);
+		{
+			if(TeutonType[client] == TEUTON_NONE && BarracksFloor_Active(client, Chaos_Contained))
+				DoOverlay(client, "effects/invuln_overlay_blue", 1);
+			else
+				DoOverlay(client, "zombie_riot/filmgrain/filmgrain_4", 1);
+		}
 	}
 }
 

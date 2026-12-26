@@ -18,6 +18,7 @@ static float ControlRetarget[MAXPLAYERS];
 static int ControlTarget[MAXPLAYERS];
 static float DrainNext[MAXPLAYERS];
 static int DrainAmount[MAXPLAYERS];
+static int SpeedTrail[MAXPLAYERS] = {INVALID_ENT_REFERENCE, ...};
 
 void BarracksChaos_MapStart()
 {
@@ -190,11 +191,27 @@ void BarracksChaos_LastMannThink(int client)
 	{
 		DrainNext[client] = 0.0;
 		DrainAmount[client] = 0;
+		BarracksChaos_RemoveTrail(client);
 		return;
 	}
 
 	ApplyStatusEffect(client, client, "Chaos Overflow", 1.0);
+	if(TeutonType[client] == TEUTON_NONE && !IsValidEntity(EntRefToEntIndex(SpeedTrail[client])))
+	{
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		SpeedTrail[client] = EntIndexToEntRef(ParticleEffectAt_Parent(pos, "speed_boost_trail", client, "", {0.0,0.0,0.0}));
+	}
 	BarracksChaos_Drain(client);
+}
+
+void BarracksChaos_RemoveTrail(int client)
+{
+	int entity = EntRefToEntIndex(SpeedTrail[client]);
+	if(IsValidEntity(entity))
+		RemoveEntity(entity);
+
+	SpeedTrail[client] = INVALID_ENT_REFERENCE;
 }
 
 // Sized once from the health held shortly after the last stand starts, never takes the last point

@@ -140,7 +140,7 @@ public void BarrackBuilding_ClotThink(int iNPC)
 
 					//npc.m_flDoingSpecial is damage, see above.
 					bool dweller = (IsBarracks(client) && WhatCiv(client) == Dweller_Claws);
-					int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed, dweller ? "models/weapons/w_bugbait.mdl" : "",_, 40.0, GetClientOfUserId(npc.OwnerUserId));
+					int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed, dweller ? "models/weapons/w_bugbait.mdl" : "",_, dweller ? 0.0 : 40.0, GetClientOfUserId(npc.OwnerUserId));
 					if(dweller && arrow != -1)
 					{
 						if(IsValidEntity(f_ArrowTrailParticle[arrow]))

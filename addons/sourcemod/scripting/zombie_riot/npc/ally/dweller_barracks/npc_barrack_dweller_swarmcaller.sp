@@ -89,7 +89,7 @@ public void BarrackDwellerSwarmcaller_ClotThink(int iNPC)
 
 				spawnRing_Vectors(vecMe, 100.0, 0.0, 0.0, 0.0, "materials/sprites/laserbeam.vmt", 255, 50, 50, 200, 1, 0.4, 6.0, 0.1, 1, 640.0);
 
-				Explode_Logic_Custom(Barracks_UnitExtraDamageCalc(npc.index, client, 2000.0, 1), client, npc.index, -1, vecMe, 320.0, 1.0, _, true, _, false, _, BarrackDwellerSwarmcaller_ExplodePost);
+				Explode_Logic_Custom(Barracks_UnitExtraDamageCalc(npc.index, client, 2000.0, 1), client, npc.index, -1, vecMe, 320.0, 0.9, _, true, _, false, _, BarrackDwellerSwarmcaller_ExplodePost);
 			}
 		}
 

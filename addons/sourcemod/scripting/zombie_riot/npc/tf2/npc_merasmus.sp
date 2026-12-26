@@ -260,6 +260,7 @@ methodmap Merasmus < CClotBody
 		npc.m_bDissapearOnDeath = true;
 		npc.m_bThisNpcIsABoss = true;
 		b_thisNpcIsARaid[npc.index] = true;
+		b_NpcIgnoresTowerDefense[npc.index] = true;
 		npc.m_flMeleeArmor = 0.95;
 		npc.m_flRangedArmor = 0.7;
 
@@ -317,6 +318,11 @@ methodmap Merasmus < CClotBody
 
 		return npc;
 	}
+}
+
+static bool Merasmus_CanTarget(int entity, int target)
+{
+	return !VIPBuilding_Active() || target != VIPBuilding_Get();
 }
 
 static void Merasmus_Win(int entity)
@@ -377,7 +383,7 @@ static void Merasmus_ClotThink(int iNPC)
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
 	{
-		npc.m_iTarget = GetClosestTarget(npc.index);
+		npc.m_iTarget = GetClosestTarget(npc.index, .ExtraValidityFunction = Merasmus_CanTarget);
 		npc.m_flGetClosestTargetTime = GetGameTime(npc.index) + GetRandomRetargetTime();
 	}
 
@@ -1012,9 +1018,11 @@ public Action Command_StealMerasmoney(int client, int args)
 	}
 
 	int amount = 500;
-	bool random;
 	float chance = 5.0;
 	float bonus;
+	float scaling;
+	bool random;
+	float minimum;
 
 	char buffer[16];
 	if(args > 0)
@@ -1025,27 +1033,40 @@ public Action Command_StealMerasmoney(int client, int args)
 	if(args > 1)
 	{
 		GetCmdArg(2, buffer, sizeof(buffer));
-		random = (StrEqual(buffer, "true", false) || StrEqual(buffer, "1"));
+		chance = StringToFloat(buffer);
 	}
 	if(args > 2)
 	{
 		GetCmdArg(3, buffer, sizeof(buffer));
-		chance = StringToFloat(buffer);
+		bonus = StringToFloat(buffer);
 	}
 	if(args > 3)
 	{
 		GetCmdArg(4, buffer, sizeof(buffer));
-		bonus = StringToFloat(buffer);
+		scaling = StringToFloat(buffer);
+	}
+	if(args > 4)
+	{
+		GetCmdArg(5, buffer, sizeof(buffer));
+		random = (StrEqual(buffer, "true", false) || StrEqual(buffer, "1"));
+	}
+	if(args > 5)
+	{
+		GetCmdArg(6, buffer, sizeof(buffer));
+		minimum = StringToFloat(buffer);
 	}
 
-	if(amount < 0)
+	if(amount < 0 || scaling < 0.0 || minimum < 0.0 || minimum > 100.0)
 	{
-		ReplyToCommand(client, "[SM] Usage: sm_steal_merasmoney [max-amount=500] [random=false] [chance=5] [bonustime=0]");
+		ReplyToCommand(client, "[SM] Usage: sm_steal_merasmoney [max-amount=500] [chance=5] [bonustime=0] [scaling=0] [random=false] [min-percent=0]");
 		return Plugin_Handled;
 	}
 
+	//Percent compounded every 10 fastmode waves of cash, from wave 10 to 40
+	amount = RoundToNearest(float(amount) * Pow(1.0 + scaling / 100.0, (Merasmus_CashToWave() - 10.0) / 10.0));
+
 	if(random)
-		amount = GetRandomInt(0, amount);
+		amount = GetRandomInt(RoundToNearest(float(amount) * minimum / 100.0), amount);
 
 	CurrentCash += amount;
 	PrintToChatAll("You stole %i cash from Merasmus!", amount);

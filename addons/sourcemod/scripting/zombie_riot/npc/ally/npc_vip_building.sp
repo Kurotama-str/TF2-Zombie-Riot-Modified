@@ -159,7 +159,7 @@ public void VIPBuilding_ClotThink(int iNPC)
 	
 	if(npc.m_flHeadshotCooldown < GetGameTime(npc.index))
 	{
-		if(GetClosestTarget(npc.index, _, 100.0, true, .UseVectorDistance = true) > 0)
+		if(GetClosestTarget(npc.index, _, 100.0, true, .UseVectorDistance = true, .ExtraValidityFunction = VIPBuilding_CanThreaten) > 0)
 		{
 			for (int client = 1; client <= MaxClients; client++)
 			{
@@ -193,6 +193,12 @@ public void VIPBuilding_ClotThink(int iNPC)
 			HealEntityGlobal(npc.index, npc.index, health, _, _, _, _);
 		}
 	}
+}
+
+static bool VIPBuilding_CanThreaten(int entity, int target)
+{
+	//NPCs outside of tower defense rules leave the objective alone
+	return !b_NpcIgnoresTowerDefense[target];
 }
 
 void VIPBuilding_NPCDeath(int entity)

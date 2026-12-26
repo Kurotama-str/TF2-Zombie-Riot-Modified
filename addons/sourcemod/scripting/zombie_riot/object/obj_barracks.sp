@@ -1499,7 +1499,20 @@ void Barracks_BuildingThink(int entity)
 			EmitSoundToAll("weapons/bow_shoot.wav", mounted ? playerclient.index : npc.index, _, 70, _, 0.9, 100);
 
 			//npc.m_flDoingSpecial is damage, see above.
-			int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed,_,_, 55.0, client, mounted ? client : -1);
+			bool dweller = CivType[client] == Dweller_Claws;
+			int arrow = npc.FireArrow(vecTarget, npc.m_flDoingSpecial, projectile_speed, dweller ? "models/weapons/w_bugbait.mdl" : "",_, (dweller && !mounted) ? 0.0 : 55.0, client, mounted ? client : -1);
+			if(dweller && arrow != -1)
+			{
+				if(IsValidEntity(f_ArrowTrailParticle[arrow]))
+					RemoveEntity(f_ArrowTrailParticle[arrow]);
+
+				SetEntityRenderColor(arrow, 100, 100, 255, 255);
+
+				WorldSpaceCenter(arrow, vecTarget);
+				f_ArrowTrailParticle[arrow] = ParticleEffectAt(vecTarget, "rockettrail_bubbles", 3.0);
+				SetParent(arrow, f_ArrowTrailParticle[arrow]);
+				f_ArrowTrailParticle[arrow] = EntIndexToEntRef(f_ArrowTrailParticle[arrow]);
+			}
 			npc.m_iOverlordComboAttack -= 1;
 
 			if(i_NormalBarracks_HexBarracksUpgrades[client] & ZR_BARRACKS_UPGRADES_CRENELLATIONS)

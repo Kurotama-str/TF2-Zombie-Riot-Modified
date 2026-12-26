@@ -194,7 +194,7 @@ bool NpcCollisionCheck(int npc, int other, int extrarules = 0)
 stock bool IsEntityTowerDefense(int entity)
 {
 #if defined ZR
-	if(GetTeam(entity) != TFTeam_Red)
+	if(GetTeam(entity) != TFTeam_Red && !b_NpcIgnoresTowerDefense[entity])
 	{
 		if(VIPBuilding_Active())
 			return true;

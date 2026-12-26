@@ -6,6 +6,7 @@ static ArrayList AL_StatusEffects;
 #define BUFF_ATTACKSPEED_BUFF_DISABLE (1 << 1)
 #define BUFF_PROJECTILE_SPEED (1 << 2)
 #define BUFF_PROJECTILE_RANGE (1 << 3)
+#define BUFF_ATTACKSPEED_MULTIPLICATIVE (1 << 4)
 
 enum struct StatusEffect
 {
@@ -1377,7 +1378,7 @@ bool Status_Effects_GrantAttackspeedBonus(int entity, bool HasBuff, float BuffAm
 {
 	//They still have the test buff
 	if(IsValidClient(entity))
-		Status_effects_DoAttackspeedLogic(entity, 1, HasBuff, BuffAmount, BuffCheckerID, BuffCheckerIDNPC, FlagAttackspeedLogicInternal);
+		Status_effects_DoAttackspeedLogic(entity, (FlagAttackspeedLogicInternal & BUFF_ATTACKSPEED_MULTIPLICATIVE) ? 3 : 1, HasBuff, BuffAmount, BuffCheckerID, BuffCheckerIDNPC, FlagAttackspeedLogicInternal);
 	else 
 		Status_effects_DoAttackspeedLogic(entity, 2, HasBuff, BuffAmount, BuffCheckerID, BuffCheckerIDNPC, FlagAttackspeedLogicInternal);
 
@@ -11693,11 +11694,12 @@ void StatusEffects_Barracks()
 
 	// Barely Contained Chaos last stand: movement, fire rate and reload
 	strcopy(data.BuffName, sizeof(data.BuffName), "Chaos Overflow");
-	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "");
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "✺");
 	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), "");
 	data.MovementspeedModif			= 1.2;
 	data.MovementspeedModifPlayer	= 1.2;
 	data.AttackspeedBuff			= 0.75;
+	data.FlagAttackspeedLogic		= BUFF_ATTACKSPEED_MULTIPLICATIVE;
 	data.Positive 					= true;
 	data.ShouldScaleWithPlayerCount = false;
 	data.Slot						= 0;

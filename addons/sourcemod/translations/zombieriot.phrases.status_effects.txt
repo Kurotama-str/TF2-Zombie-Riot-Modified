@@ -665,6 +665,14 @@
 		"it"	"Mostra che si è in presenza di mare agitato, se ne trae beneficio. \nAumenta i danni inflitti di 10％, diminuisce i danni subiti di 10％."
 		"ko"	"현재 심연 해초 위에 있습니다. 영역 내에 있으면 능력치가 증가합니다.\n공격 피해량이 10％ 증가하고, 받는 피해량이 10％ 감소합니다."
 	}
+	"Chaos Overflow"
+	{
+		"en"	"Chaos Overflow"
+	}
+	"Chaos Overflow Desc"
+	{
+		"en"	"Increases movement speed by 20％.\nAll other speeds, like fire rate, are increased by 33％.\nMana costs are reduced by 25％.\nYou cannot heal, and after 4 seconds you lose 1％ of your health each second, down to 1 HP."
+	}
 	"Void Strength I"
 	{
 		"en"	"Void Strength I"

@@ -122,6 +122,7 @@ static Action Timer_Barracks(Handle timer, DataPack pack)
 	BarracksFloor_Track(client);
 	if(i_ClientHasCustomGearEquipped[client] != CUSTOMGEAR_NONE || !IsEntityAlive(client,_, true))
 	{
+		BarracksChaos_RemoveTrail(client);
 		return Plugin_Continue;
 	}
 	

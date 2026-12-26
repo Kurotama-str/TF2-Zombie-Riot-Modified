@@ -9201,6 +9201,7 @@ public void SetDefaultValuesToZeroNPC(int entity)
 	b_thisNpcIsAMiniboss[entity] = false;
 	b_ShowNpcHealthbar[entity] = false;
 	b_thisNpcIsARaid[entity] = false;
+	b_NpcIgnoresTowerDefense[entity] = false;
 	b_TryToAvoidTraverse[entity] = false;
 	b_NPCVelocityCancel[entity] = false;
 	b_NPCTeleportOutOfStuck[entity] = false;
