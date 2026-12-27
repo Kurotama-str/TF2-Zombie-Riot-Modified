@@ -484,6 +484,22 @@ int StatusEffect_AddGlobal(StatusEffect data)
 	return ReturnIndex;
 }
 
+//Changes the strength of an already registered buff
+void StatusEffect_SetBuffStats(const char[] name, float damage, float speed)
+{
+	int index = AL_StatusEffects.FindString(name, StatusEffect::BuffName);
+	if(index == -1)
+		return;
+
+	StatusEffect data;
+	AL_StatusEffects.GetArray(index, data);
+	data.DamageDealMulti			= damage;
+	data.MovementspeedModif			= speed;
+	data.MovementspeedModifPlayer	= speed;
+	data.AttackspeedBuff			= (1.0 / speed);
+	AL_StatusEffects.SetArray(index, data);
+}
+
 stock void RemoveSpecificBuff(int victim, const char[] name, int IndexID = -1, bool UpdateAttackspeed = true)
 {
 	int index;
