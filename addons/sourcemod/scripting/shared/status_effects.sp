@@ -533,6 +533,29 @@ stock void RemoveSpecificBuff(int victim, const char[] name, int IndexID = -1, b
 
 //Got lazy, tired of doing so many indexs.
 
+//Fills the list with the indexes of every visible, active debuff
+stock int StatusEffects_GetDebuffs(int victim, int[] list, int max)
+{
+	if(!E_AL_StatusEffects[victim])
+		return 0;
+
+	StatusEffect Apply_MasterStatusEffect;
+	E_StatusEffect Apply_StatusEffect;
+	int count;
+	int length = E_AL_StatusEffects[victim].Length;
+	for(int i; i < length && count < max; i++)
+	{
+		E_AL_StatusEffects[victim].GetArray(i, Apply_StatusEffect);
+		if(Apply_StatusEffect.TimeUntillOver < GetGameTime())
+			continue;
+
+		AL_StatusEffects.GetArray(Apply_StatusEffect.BuffIndex, Apply_MasterStatusEffect);
+		if(!Apply_MasterStatusEffect.Positive && Apply_MasterStatusEffect.HudDisplay[0])
+			list[count++] = Apply_StatusEffect.BuffIndex;
+	}
+	return count;
+}
+
 int HasSpecificBuff(int victim, const char[] name, int IndexID = -1, int attacker = 0, float &duration = 0.0)
 {
 	//doesnt even have abuff...
