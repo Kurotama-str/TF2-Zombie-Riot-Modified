@@ -812,7 +812,7 @@ static Action Merasmus_Timer_Bomb(Handle timer, DataPack pack)
 	return Plugin_Stop;
 }
 
-static void Merasmus_Explode(int entity, float pos[3], float damage, float radius = MERASMUS_BOMB_RADIUS)
+void Merasmus_Explode(int entity, float pos[3], float damage, float radius = MERASMUS_BOMB_RADIUS)
 {
 	ParticleEffectAt(pos, "merasmus_dazed_explosion", 1.0);
 	EmitGameSoundToAll("Halloween.Merasmus_Hiding_Explode", SOUND_FROM_WORLD, .origin = pos);
@@ -1098,7 +1098,47 @@ static void Merasmus_HiddenThink(Merasmus npc)
 	Merasmus_Reveal(npc, pos);
 }
 
-static void Merasmus_RemoveProps(int boss)
+//For Ultrarasmus, who shares his bombs and props
+void Merasmus_PrecacheAssets()
+{
+	ClotPrecache();
+}
+
+bool Merasmus_HasProps(int boss)
+{
+	int ref = EntIndexToEntRef(boss);
+	for(int i; i < i_MaxcountNpcTotal; i++)
+	{
+		int entity = EntRefToEntIndexFast(i_ObjectsNpcsTotal[i]);
+		if(IsValidEntity(entity) && !b_NpcHasDied[entity] && i_PropBoss[entity] == ref)
+			return true;
+	}
+	return false;
+}
+
+void Merasmus_CreateProp(int boss, int outcome, int health)
+{
+	float pos[3], ang[3];
+	GetAbsOrigin(boss, pos);
+	int prop = NPC_CreateByName("npc_merasmus_prop", -1, pos, ang, GetTeam(boss));
+	if(prop == -1)
+		return;
+
+	SetEntProp(prop, Prop_Data, "m_iHealth", health);
+	SetEntProp(prop, Prop_Data, "m_iMaxHealth", health);
+
+	//Never left in the pit
+	if(TeleportDiversioToRandLocation(prop, true, 2500.0, 200.0, true) != 1)
+	{
+		SmiteNpcToDeath(prop);
+		return;
+	}
+
+	i_PropBoss[prop] = EntIndexToEntRef(boss);
+	i_PropOutcome[prop] = outcome;
+}
+
+void Merasmus_RemoveProps(int boss)
 {
 	int ref = EntIndexToEntRef(boss);
 	for(int i; i < i_MaxcountNpcTotal; i++)
@@ -1214,6 +1254,12 @@ static void MerasmusProp_NPCDeath(int entity)
 	i_PropBoss[entity] = INVALID_ENT_REFERENCE;
 	if(!IsValidEntity(boss) || b_NpcHasDied[boss])
 		return;
+
+	if(Ultrarasmus_Is(boss))
+	{
+		Ultrarasmus_PropKilled(boss, view_as<int>(i_PropOutcome[entity]), pos);
+		return;
+	}
 
 	switch(i_PropOutcome[entity])
 	{

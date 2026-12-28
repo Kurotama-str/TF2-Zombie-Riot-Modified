@@ -831,6 +831,7 @@ void ZR_PluginStart()
 	RegAdminCmd("sm_set_xp", Command_SetXp, ADMFLAG_ROOT, "Set XP to the Person");
 	RegAdminCmd("sm_give_cash_all", Command_GiveCashAll, ADMFLAG_ROOT, "Give Cash to All");
 	RegAdminCmd("sm_steal_merasmoney", Command_StealMerasmoney, ADMFLAG_ROOT, "Give cash to all, may anger Merasmus");
+	RegAdminCmd("sm_ultra_wheel", Command_UltraWheel, ADMFLAG_ROOT, "Force an Ultrarasmus wheel effect");
 	RegAdminCmd("sm_tutorial_test", Command_TestTutorial, ADMFLAG_ROOT, "Test The Tutorial");			//DEBUG
 	RegAdminCmd("sm_give_dialog", Command_GiveDialogBox, ADMFLAG_ROOT, "Give a dialog box");			//DEBUG
 	RegAdminCmd("sm_afk_knight", Command_AFKKnight, ADMFLAG_ROOT, "BRB GONNA MURDER MY MOM'S DISHES");	//DEBUG

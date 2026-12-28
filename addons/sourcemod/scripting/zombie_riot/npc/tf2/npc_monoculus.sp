@@ -478,6 +478,8 @@ static void Monoculus_ClampZone(int entity, float pos[3])
 
 	if(pos[2] > f_MonoZoneTop[entity] - MONOCULUS_SIZE)
 		pos[2] = f_MonoZoneTop[entity] - MONOCULUS_SIZE;
+
+	Ultrarasmus_KeepOut(pos);
 }
 
 //Line of sight distance, anything solid in the way counts as extra
@@ -1289,7 +1291,9 @@ static void Monoculus_PhaseChange(Monoculus npc)
 
 		delete h_MonoRockets[entity];
 
-		if(EntRefToEntIndex(RaidBossActive) == entity)
+		if(Ultrarasmus_Active())
+			RaidModeTime += 15.0;
+		else if(EntRefToEntIndex(RaidBossActive) == entity)
 			RaidModeTime += fmax(0.0, fmin(MONOCULUS_PHASE_TIME, MONOCULUS_PHASE_TIME_CAP - (RaidModeTime - gameTime)));
 
 		float pos[3];

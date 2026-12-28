@@ -80,6 +80,7 @@ static int i_BombiCollision[MAXENTITIES];
 static int i_BombiVolleys[MAXENTITIES];
 static int i_BombiMerasmus[MAXENTITIES];
 static bool b_BombiHidden[MAXENTITIES];
+static bool b_BombiFake[MAXENTITIES];	//Only here for Ultrarasmus' barrage
 static bool b_BombiBarrage[MAXENTITIES];
 static bool b_BombiUsedBarrage[MAXENTITIES];
 static bool b_BombiMerasmusDead[MAXENTITIES];
@@ -185,6 +186,13 @@ methodmap Bombinomicon < CClotBody
 		i_BombiVolleys[entity] = 0;
 		i_BombiMerasmus[entity] = INVALID_ENT_REFERENCE;
 		b_BombiHidden[entity] = false;
+		b_BombiFake[entity] = StrContains(data, "fake") != -1;
+		if(b_BombiFake[entity])
+		{
+			b_NpcIsInvulnerable[entity] = true;
+			b_ThisEntityIgnored[entity] = true;
+			b_NoHealthbar[entity] = 1;
+		}
 		b_BombiBarrage[entity] = false;
 		b_BombiUsedBarrage[entity] = false;
 		b_BombiMerasmusDead[entity] = false;
@@ -412,6 +420,19 @@ static void Bombinomicon_ClotThink(int iNPC)
 
 	npc.SetVelocity({0.0, 0.0, 0.0});
 	npc.Update();
+
+	//One barrage and gone
+	if(b_BombiFake[iNPC])
+	{
+		if(!b_BombiUsedBarrage[iNPC])
+			Bombinomicon_StartBarrage(npc);
+		else if(b_BombiBarrage[iNPC])
+			Bombinomicon_BarrageThink(npc);
+		else
+			SmiteNpcToDeath(iNPC);
+
+		return;
+	}
 
 	if(b_BombiHidden[iNPC])
 		return;
@@ -1190,6 +1211,9 @@ static void Bombinomicon_NPCDeath(int entity)
 
 	if(IsValidEntity(npc.m_iTeamGlow))
 		RemoveEntity(npc.m_iTeamGlow);
+
+	if(b_BombiFake[entity])
+		return;
 
 	EmitSoundToAll(BOMBI_END_SOUND);
 	RaidModeTime += MERASMUS_DUO_KILL_TIME;
