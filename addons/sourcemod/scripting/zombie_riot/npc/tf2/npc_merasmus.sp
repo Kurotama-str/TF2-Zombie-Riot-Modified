@@ -8,6 +8,11 @@
 
 #define MERASMUS_SPEED				330.0
 #define MERASMUS_RAID_TIME			200.0
+#define MERASMUS_DUO_TIME			300.0	//With the Bombinomicon
+#define MERASMUS_DUO_DELAY			5.0		//Before he calls for it
+#define MERASMUS_DUO_KILL_TIME		30.0	//Given back when either dies
+#define MERASMUS_DUO_LINE_TIME		4.0		//Length of that line
+#define MERASMUS_DUO_CALL_SOUND		"vo/halloween_merasmus/sf12_bombinomicon13.mp3"
 #define MERASMUS_FOUND_TIME			100.0
 //Cash held during each fastmode boss: wave money included, that boss's reward not
 #define MERASMUS_W10_CASH			4600.0
@@ -87,6 +92,33 @@ static int i_HatParentModel[MAXPLAYERS + 1];
 static float f_HatNextBeep[MAXPLAYERS + 1];
 static int i_HatSecondShown[MAXPLAYERS + 1];
 static float f_HatExplodeTime[MAXPLAYERS + 1];
+static bool b_MerasmusDuo[MAXENTITIES];
+static int i_MerasmusBook[MAXENTITIES];
+static int i_MerasmusCall[MAXENTITIES];
+static float f_MerasmusCallAt[MAXENTITIES];
+static float f_MerasmusRaidTime[MAXENTITIES];
+static float f_MerasmusWave[MAXENTITIES];
+static float f_MerasmusLastThink[MAXENTITIES];
+static char c_MerasmusBookData[MAXENTITIES][64];
+
+static const char g_MerasmusBarrageLines[][] =
+{
+	"vo/halloween_merasmus/sf12_bombinomicon01.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon03.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon05.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon09.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon10.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon11.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon14.mp3",
+	"vo/halloween_merasmus/sf12_bombinomicon15.mp3"
+};
+
+//The book, heard by whoever gets a bomb on their head
+static const int g_MerasmusHeadBombLines[] =
+{
+	1, 2, 3, 8, 9, 10, 13, 14, 17, 19, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33,
+	34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
+};
 
 enum
 {
@@ -126,6 +158,17 @@ static void ClotPrecache()
 	PrecacheModel(MERASMUS_BOMB_MODEL);
 	PrecacheModel(MERASMUS_BOMBHAT_MODEL);
 	PrecacheSound(MERASMUS_BEEP_SOUND);
+	PrecacheSound(MERASMUS_DUO_CALL_SOUND);
+	for(int i; i < sizeof(g_MerasmusBarrageLines); i++)
+	{
+		PrecacheSound(g_MerasmusBarrageLines[i]);
+	}
+	char buffer[PLATFORM_MAX_PATH];
+	for(int i; i < sizeof(g_MerasmusHeadBombLines); i++)
+	{
+		Merasmus_HeadBombLine(i, buffer, sizeof(buffer));
+		PrecacheSound(buffer);
+	}
 	for(int i; i < sizeof(g_PropModels); i++)
 	{
 		PrecacheModel(g_PropModels[i]);
@@ -200,7 +243,7 @@ static float Merasmus_LateMulti()
 }
 
 //fast_fusion.cfg health (45k, 230k, 1m, 5m at waves 10 to 40) with 60% more
-static int Merasmus_Health(float wave)
+static int Merasmus_Health(float wave, bool waveset)
 {
 	float health;
 	if(wave < 20.0)
@@ -210,7 +253,10 @@ static int Merasmus_Health(float wave)
 	else
 		health = 1000000.0 * Pow(5.0, (wave - 30.0) / 10.0);
 
-	return RoundToNearest(health * 1.6 * Merasmus_EarlyMulti() * Merasmus_LateMulti() * MultiGlobalHealthBoss);
+	if(!waveset)
+		health *= Merasmus_EarlyMulti() * Merasmus_LateMulti();
+
+	return RoundToNearest(health * 1.6 * MultiGlobalHealthBoss);
 }
 
 static float Merasmus_Scaling(float wave)
@@ -229,6 +275,127 @@ static float Merasmus_Scaling(float wave)
 	return scaling * 1.28 * people * Merasmus_EarlyMulti() * Merasmus_LateMulti();
 }
 
+static void Merasmus_HeadBombLine(int index, char[] buffer, int length)
+{
+	FormatEx(buffer, length, "vo/halloween_merasmus/sf12_bcon_headbomb%02d.mp3", g_MerasmusHeadBombLines[index]);
+}
+
+//His damage at a given wave, without the cash part
+float Merasmus_WaveScaling(float wave)
+{
+	float scaling = wave;
+	scaling *= (scaling < 35.0) ? 0.25 : 0.5;
+
+	float people = ZRStocks_PlayerScalingDynamic();
+	if(people > 12.0)
+		people = 12.0;
+
+	people *= 0.12;
+	if(people < 1.0)
+		people = 1.0;
+
+	return scaling * 1.28 * people;
+}
+
+void Merasmus_BarrageLine()
+{
+	EmitSoundToAll(g_MerasmusBarrageLines[GetRandomInt(0, sizeof(g_MerasmusBarrageLines) - 1)]);
+}
+
+void Merasmus_DropHeadBomb(int client)
+{
+	Merasmus_RemoveHat(client);
+}
+
+static bool Merasmus_DataWave(const char[] data, float &wave)
+{
+	int pos = StrContains(data, "sc");
+	if(pos == -1)
+		return false;
+
+	wave = StringToFloat(data[pos + 2]);
+	return wave > 0.0;
+}
+
+//Data: "sc40" for waveset scaling, "bombi" brings the book, "bombi0,0,0" also places it
+static void Merasmus_ReadData(int entity, const char[] data)
+{
+	float wave = 0.0;
+	b_MerasmusDuo[entity] = false;
+	c_MerasmusBookData[entity][0] = 0;
+
+	char position[48];
+	char buffers[4][64];
+	int count = ExplodeString(data, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(!StrContains(buffers[i], "sc"))
+		{
+			ReplaceString(buffers[i], sizeof(buffers[]), "sc", "");
+			wave = StringToFloat(buffers[i]);
+		}
+		else if(!StrContains(buffers[i], "bombi"))
+		{
+			b_MerasmusDuo[entity] = true;
+			ReplaceString(buffers[i], sizeof(buffers[]), "bombi", "");
+			strcopy(position, sizeof(position), buffers[i]);
+		}
+	}
+
+	f_MerasmusWave[entity] = wave;
+	if(b_MerasmusDuo[entity])
+	{
+		int round = wave > 0.0 ? RoundToNearest(wave) : Waves_GetRoundScale()+1;
+		if(position[0])
+			FormatEx(c_MerasmusBookData[entity], sizeof(c_MerasmusBookData[]), "sc%d;pos%s", round, position);
+		else
+			FormatEx(c_MerasmusBookData[entity], sizeof(c_MerasmusBookData[]), "sc%d", round);
+	}
+}
+
+static int Merasmus_Book(int entity)
+{
+	int book = EntRefToEntIndex(i_MerasmusBook[entity]);
+	return (IsValidEntity(book) && !b_NpcHasDied[book]) ? book : -1;
+}
+
+static void Merasmus_SpawnBook(int entity)
+{
+	float pos[3], ang[3];
+	GetAbsOrigin(entity, pos);
+	int book = NPC_CreateByName("npc_bombinomicon", -1, pos, ang, GetTeam(entity), c_MerasmusBookData[entity]);
+	if(book == -1)
+		return;
+
+	//A quarter of his health
+	int health = ReturnEntityMaxHealth(entity) / 4;
+	SetEntProp(book, Prop_Data, "m_iHealth", health);
+	SetEntProp(book, Prop_Data, "m_iMaxHealth", health);
+	b_thisNpcIsABoss[book] = true;
+	NpcAddedToZombiesLeftCurrently(book, true);
+	Bombinomicon_SetMerasmus(book, entity);
+	i_MerasmusBook[entity] = EntIndexToEntRef(book);
+}
+
+//Waits a bit, says the line, then the book shows up
+static void Merasmus_CallBookThink(int entity)
+{
+	if(!i_MerasmusCall[entity] || f_MerasmusCallAt[entity] > GetGameTime())
+		return;
+
+	if(i_MerasmusCall[entity] == 1)
+	{
+		i_MerasmusCall[entity] = 2;
+		f_MerasmusCallAt[entity] = GetGameTime() + MERASMUS_DUO_LINE_TIME;
+		EmitSoundToAll(MERASMUS_DUO_CALL_SOUND);
+	}
+	else
+	{
+		i_MerasmusCall[entity] = 0;
+		Merasmus_SpawnBook(entity);
+	}
+}
+
 static void Merasmus_ClaimRaidSlot(int entity)
 {
 	RaidBossActive = EntIndexToEntRef(entity);
@@ -245,9 +412,14 @@ methodmap Merasmus < CClotBody
 	public Merasmus(float vecPos[3], float vecAng[3], int ally, const char[] data)
 	{
 		float wave = Merasmus_CashToWave();
+		//Waveset bosses don't care about cash
+		float fixedWave;
+		bool waveset = Merasmus_DataWave(data, fixedWave);
+		if(waveset)
+			wave = fixedWave;
 
 		char health[16];
-		IntToString(Merasmus_Health(wave), health, sizeof(health));
+		IntToString(Merasmus_Health(wave, waveset), health, sizeof(health));
 
 		Merasmus npc = view_as<Merasmus>(CClotBody(vecPos, vecAng, MERASMUS_MODEL, "1.0", health, ally, false, true));
 
@@ -269,7 +441,13 @@ methodmap Merasmus < CClotBody
 		func_NPCThink[npc.index] = view_as<Function>(Merasmus_ClotThink);
 		func_NPCFuncWin[npc.index] = view_as<Function>(Merasmus_Win);
 
-		f_MerasmusScaling[npc.index] = Merasmus_Scaling(wave);
+		Merasmus_ReadData(npc.index, data);
+		f_MerasmusScaling[npc.index] = waveset ? Merasmus_WaveScaling(wave) : Merasmus_Scaling(wave);
+		f_MerasmusRaidTime[npc.index] = b_MerasmusDuo[npc.index] ? MERASMUS_DUO_TIME : MERASMUS_RAID_TIME;
+		f_MerasmusLastThink[npc.index] = GetGameTime();
+		i_MerasmusBook[npc.index] = INVALID_ENT_REFERENCE;
+		i_MerasmusCall[npc.index] = b_MerasmusDuo[npc.index] ? 1 : 0;
+		f_MerasmusCallAt[npc.index] = GetGameTime() + MERASMUS_DUO_DELAY;
 		fl_Extra_Damage[npc.index] *= ((MultiGlobalScalingBossExtra - 1.0) * 0.5) + 1.0;
 		b_MerasmusHidden[npc.index] = false;
 		b_MerasmusHasHidden[npc.index] = false;
@@ -286,7 +464,7 @@ methodmap Merasmus < CClotBody
 		else
 		{
 			Merasmus_ClaimRaidSlot(npc.index);
-			RaidModeTime = GetGameTime() + MERASMUS_RAID_TIME;
+			RaidModeTime = GetGameTime() + f_MerasmusRaidTime[npc.index];
 			RaidAllowsBuildings = false;
 			RaidAllowLastman = true;
 			RemoveAllDamageAddition();
@@ -339,7 +517,7 @@ static void Merasmus_ClotThink(int iNPC)
 	{
 		Merasmus_ClaimRaidSlot(npc.index);
 		if(RaidModeTime > GetGameTime() + 3600.0)
-			RaidModeTime = GetGameTime() + MERASMUS_RAID_TIME;
+			RaidModeTime = GetGameTime() + f_MerasmusRaidTime[npc.index];
 	}
 
 	if(RaidModeTime < GetGameTime())
@@ -359,6 +537,10 @@ static void Merasmus_ClotThink(int iNPC)
 	npc.Update();
 
 	Merasmus_HeadBombThink(npc);
+	Merasmus_CallBookThink(npc.index);
+
+	float delta = GetGameTime() - f_MerasmusLastThink[npc.index];
+	f_MerasmusLastThink[npc.index] = GetGameTime();
 
 	if(b_MerasmusHidden[npc.index])
 	{
@@ -377,8 +559,17 @@ static void Merasmus_ClotThink(int iNPC)
 
 	if(!b_MerasmusHasHidden[npc.index] && GetEntProp(npc.index, Prop_Data, "m_iHealth") < RoundToNearest(ReturnEntityMaxHealth(npc.index) * MERASMUS_HIDE_THRESHOLD))
 	{
-		Merasmus_Hide(npc);
-		return;
+		int book = Merasmus_Book(npc.index);
+		if(book == -1 || !Bombinomicon_InBarrage(book))
+		{
+			b_NpcIsInvulnerable[npc.index] = false;
+			Merasmus_Hide(npc);
+			return;
+		}
+
+		//Hiding waits for the barrage to end, he can't be hurt and neither does time pass
+		b_NpcIsInvulnerable[npc.index] = true;
+		RaidModeTime += delta;
 	}
 
 	if(npc.m_flGetClosestTargetTime < GetGameTime(npc.index))
@@ -691,6 +882,13 @@ static void Merasmus_GiveHeadBombs(Merasmus npc)
 		f_HatNextBeep[client] = 0.0;
 		i_HatSecondShown[client] = 0;
 		PrintCenterText(client, "You have a bomb on your head! Touch Merasmus!");
+
+		if(b_MerasmusDuo[npc.index])
+		{
+			char line[PLATFORM_MAX_PATH];
+			Merasmus_HeadBombLine(GetRandomInt(0, sizeof(g_MerasmusHeadBombLines) - 1), line, sizeof(line));
+			EmitSoundToClient(client, line);
+		}
 	}
 }
 
@@ -821,6 +1019,13 @@ static void Merasmus_Hide(Merasmus npc)
 
 	int found = GetRandomInt(0, MERASMUS_PROP_COUNT - 1);
 	int traps = MERASMUS_TRAP_COUNT;
+	int book = Merasmus_Book(npc.index);
+	if(book != -1)
+	{
+		//Together, every wrong prop bites
+		traps = MERASMUS_PROP_COUNT - 1;
+		Bombinomicon_SetHidden(book, true);
+	}
 	int health = ReturnEntityMaxHealth(npc.index) / 50;
 
 	for(int i; i < MERASMUS_PROP_COUNT; i++)
@@ -857,8 +1062,12 @@ static void Merasmus_Reveal(Merasmus npc, float pos[3])
 	npc.StartPathing();
 	Merasmus_RemoveProps(npc.index);
 
+	int book = Merasmus_Book(npc.index);
+	if(book != -1)
+		Bombinomicon_SetHidden(book, false);
+
 	//Never past his normal max, never shortens another raid's longer timer
-	float maxTime = GetGameTime() + MERASMUS_RAID_TIME;
+	float maxTime = GetGameTime() + f_MerasmusRaidTime[npc.index];
 	if(RaidModeTime < maxTime)
 	{
 		RaidModeTime += MERASMUS_FOUND_TIME;
@@ -922,6 +1131,10 @@ static Action Merasmus_OnTakeDamage(int victim, int &attacker, int &inflictor, f
 	if(damagetype & DMG_TRUEDAMAGE)
 		damage *= 1.05;
 
+	int book = Merasmus_Book(victim);
+	if(book != -1 && attacker <= MaxClients && !GetRandomInt(0, 19))
+		Bombinomicon_MerasmusHurt(book);
+
 	if(npc.m_flHeadshotCooldown < GetGameTime(npc.index))
 	{
 		npc.m_flHeadshotCooldown = GetGameTime(npc.index) + DEFAULT_HURTDELAY;
@@ -946,6 +1159,20 @@ static void Merasmus_NPCDeath(int entity)
 	}
 
 	Merasmus_RemoveProps(entity);
+
+	//He can't leave before calling for it
+	if(i_MerasmusCall[entity])
+	{
+		i_MerasmusCall[entity] = 0;
+		Merasmus_SpawnBook(entity);
+	}
+
+	if(b_MerasmusDuo[entity])
+		RaidModeTime += MERASMUS_DUO_KILL_TIME;
+
+	int book = Merasmus_Book(entity);
+	if(book != -1)
+		Bombinomicon_MerasmusDied(book);
 
 	if(EntRefToEntIndex(RaidBossActive) == entity)
 		RaidBossActive = INVALID_ENT_REFERENCE;

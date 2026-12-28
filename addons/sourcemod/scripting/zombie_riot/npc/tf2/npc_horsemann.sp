@@ -4,6 +4,7 @@
 #define HORSEMANN_MODEL			"models/bots/headless_hatman.mdl"
 #define HORSEMANN_AXE_MODEL		"models/weapons/c_models/c_bigaxe/c_bigaxe.mdl"
 #define HORSEMANN_SPAWN_SOUND	"ui/halloween_boss_summoned_fx.wav"
+#define HORSEMANN_RUMBLE_SOUND	"ui/halloween_boss_summon_rumble.wav"
 #define HORSEMANN_IT_SOUND		"ui/halloween_boss_chosen_it.wav"
 #define HORSEMANN_WARN_SOUND	"vo/halloween_boss/knight_alert01.mp3"
 #define HORSEMANN_DEATH_SOUND	"vo/halloween_boss/knight_dying.mp3"
@@ -17,6 +18,8 @@
 #define HORSEMANN_SPEED				350.0
 #define HORSEMANN_IT_SPEED			400.0
 #define HORSEMANN_RAID_TIME			200.0
+#define HORSEMANN_RISE_TIME			4.0
+#define HORSEMANN_RISE_DEPTH		160.0
 #define HORSEMANN_AXE_DAMAGE		57.2
 #define HORSEMANN_AXE_COOLDOWN		1.2
 #define HORSEMANN_IT_BONUS			1.0		//Extra true damage on IT, fraction of the axe hit
@@ -62,6 +65,9 @@ static float f_HorsemannItEnd[MAXENTITIES];
 static float f_HorsemannBooAt[MAXENTITIES];
 static float f_HorsemannLastClose[MAXENTITIES];
 static float f_HorsemannScaling[MAXENTITIES];
+static float f_HorsemannRiseEnd[MAXENTITIES];
+static float f_HorsemannLastThink[MAXENTITIES];
+static float f_HorsemannGround[MAXENTITIES][3];
 
 void Horsemann_OnMapStart_NPC()
 {
@@ -82,6 +88,8 @@ static void ClotPrecache()
 	PrecacheModel(HORSEMANN_MODEL);
 	PrecacheModel(HORSEMANN_AXE_MODEL);
 	PrecacheSound(HORSEMANN_SPAWN_SOUND);
+	PrecacheSound(HORSEMANN_RUMBLE_SOUND);
+	PrecacheParticleSystem("eyeboss_tp_vortex");
 	PrecacheSound(HORSEMANN_IT_SOUND);
 	PrecacheSound(HORSEMANN_WARN_SOUND);
 	PrecacheSound(HORSEMANN_DEATH_SOUND);
@@ -137,7 +145,31 @@ static any ClotSummon(int client, float vecPos[3], float vecAng[3], int team, co
 	return Horsemann(vecPos, vecAng, team, data);
 }
 
-//Same formula as the Messenger's, data "sc20" sets the wave, else the current round is used
+//Data "pos0,0,0" picks where he comes out, else where he was spawned
+static bool Horsemann_ReadPos(const char[] data, float pos[3])
+{
+	char buffers[3][64];
+	int count = ExplodeString(data, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(StrContains(buffers[i], "pos"))
+			continue;
+
+		ReplaceString(buffers[i], sizeof(buffers[]), "pos", "");
+		char coords[3][16];
+		if(ExplodeString(buffers[i], ",", coords, sizeof(coords), sizeof(coords[])) != 3)
+			continue;
+
+		for(int a; a < 3; a++)
+			pos[a] = StringToFloat(coords[a]);
+
+		return true;
+	}
+
+	return false;
+}
+
+//The Messenger's formula but steeper, about 5x from wave 20 to 45. Data "sc20" sets the wave, else the current round is used
 static float Horsemann_Scaling(const char[] data)
 {
 	float wave;
@@ -167,11 +199,11 @@ static float Horsemann_Scaling(const char[] data)
 	scaling *= people;
 
 	if(wave > 35.0)
-		scaling *= 0.7;
+		scaling *= 1.1;
 	else if(wave > 25.0)
 		scaling *= 0.85;
 
-	return scaling * 0.5;
+	return scaling * 0.7;
 }
 
 static void Horsemann_ClaimRaidSlot(int entity)
@@ -244,7 +276,7 @@ methodmap Horsemann < CClotBody
 			RemoveAllDamageAddition();
 		}
 
-		int activity = npc.LookupActivity("ACT_MP_RUN_ITEM1");
+		int activity = npc.LookupActivity("ACT_MP_STAND_ITEM1");
 		if(activity > 0)
 			npc.StartActivity(activity);
 
@@ -259,18 +291,33 @@ methodmap Horsemann < CClotBody
 		//Immune to bleed
 		ApplyStatusEffect(npc.index, npc.index, "Thick Blood", 999999.0);
 
-		npc.m_flSpeed = HORSEMANN_SPEED;
+		npc.m_flSpeed = 0.0;
 		npc.m_flGetClosestTargetTime = 0.0;
 		npc.m_flAttackHappens = 0.0;
 		npc.m_flNextMeleeAttack = 0.0;
-		npc.m_flNextIt = GetGameTime(npc.index) + 10.0;
-		npc.m_flNextTeleport = GetGameTime(npc.index) + 6.0;
-		npc.m_flNextBoo = GetGameTime(npc.index) + 16.0;
-		npc.m_flNextPumpkins = 0.0;
-		f_HorsemannLastClose[npc.index] = GetGameTime(npc.index);
-		npc.StartPathing();
+		npc.StopPathing();
+
+		//Comes out of the ground, can't be hurt until he's out
+		GetAbsOrigin(npc.index, f_HorsemannGround[npc.index]);
+		float placed[3];
+		if(Horsemann_ReadPos(data, placed))
+			Monoculus_FindGround(placed, f_HorsemannGround[npc.index]);
+
+		f_HorsemannRiseEnd[npc.index] = GetGameTime() + HORSEMANN_RISE_TIME;
+		f_HorsemannLastThink[npc.index] = GetGameTime();
+		b_NpcIsInvulnerable[npc.index] = true;
+		b_NoGravity[npc.index] = true;
+		b_DoNotUnStuck[npc.index] = true;
+		ParticleEffectAt(f_HorsemannGround[npc.index], "eyeboss_tp_vortex", HORSEMANN_RISE_TIME);
+		CreateEarthquake(f_HorsemannGround[npc.index], HORSEMANN_RISE_TIME, 1000.0, 15.0, 5.0);
+
+		float below[3];
+		below = f_HorsemannGround[npc.index];
+		below[2] -= HORSEMANN_RISE_DEPTH;
+		SDKCall_SetLocalOrigin(npc.index, below);
 
 		EmitSoundToAll(HORSEMANN_SPAWN_SOUND);
+		EmitSoundToAll(HORSEMANN_RUMBLE_SOUND);
 
 		return npc;
 	}
@@ -279,6 +326,44 @@ methodmap Horsemann < CClotBody
 static void Horsemann_Win(int entity)
 {
 	func_NPCThink[entity] = INVALID_FUNCTION;
+}
+
+static void Horsemann_Rise(Horsemann npc, float delta)
+{
+	int entity = npc.index;
+	float left = f_HorsemannRiseEnd[entity] - GetGameTime();
+
+	float pos[3];
+	pos = f_HorsemannGround[entity];
+	pos[2] -= HORSEMANN_RISE_DEPTH * fmax(left, 0.0) / HORSEMANN_RISE_TIME;
+	npc.SetVelocity({0.0, 0.0, 0.0});
+	SDKCall_SetLocalOrigin(entity, pos);
+	npc.Update();
+
+	//The timer waits for him
+	if(EntRefToEntIndex(RaidBossActive) == entity)
+		RaidModeTime += delta;
+
+	if(left > 0.0)
+		return;
+
+	f_HorsemannRiseEnd[entity] = 0.0;
+	b_NpcIsInvulnerable[entity] = false;
+	b_NoGravity[entity] = false;
+	b_DoNotUnStuck[entity] = false;
+
+	int activity = npc.LookupActivity("ACT_MP_RUN_ITEM1");
+	if(activity > 0)
+		npc.StartActivity(activity);
+
+	float gameTime = GetGameTime(entity);
+	npc.m_flNextIt = gameTime + 10.0;
+	npc.m_flNextTeleport = gameTime + 6.0;
+	npc.m_flNextBoo = gameTime + 16.0;
+	npc.m_flNextPumpkins = 0.0;
+	f_HorsemannLastClose[entity] = gameTime;
+	npc.m_flSpeed = HORSEMANN_SPEED;
+	npc.StartPathing();
 }
 
 static void Horsemann_ClotThink(int iNPC)
@@ -300,6 +385,14 @@ static void Horsemann_ClotThink(int iNPC)
 		ForcePlayerLoss(false);
 		RaidBossActive = INVALID_ENT_REFERENCE;
 		func_NPCThink[npc.index] = INVALID_FUNCTION;
+		return;
+	}
+
+	float delta = GetGameTime() - f_HorsemannLastThink[npc.index];
+	f_HorsemannLastThink[npc.index] = GetGameTime();
+	if(f_HorsemannRiseEnd[npc.index])
+	{
+		Horsemann_Rise(npc, delta);
 		return;
 	}
 

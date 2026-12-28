@@ -8,10 +8,11 @@
 #define MONOCULUS_CRIT_SOUND		"player/crit_received1.wav"
 #define MONOCULUS_POP_SOUND			"ambient/explosions/explode_4.wav"
 #define MONOCULUS_SMOKE_SOUND		"misc/halloween/spell_teleport.wav"
+#define MONOCULUS_SPAWN_SOUND		"ui/halloween_boss_summoned_monoculus.wav"
 #define MONOCULUS_RIFT				"Unstable Umbral Rift"
 
 #define MONOCULUS_RAID_TIME			200.0
-#define MONOCULUS_ROCKET_DAMAGE		26.4	//Times the Messenger scaling, 50 for the original
+#define MONOCULUS_ROCKET_DAMAGE		39.6	//Times the Messenger scaling, 50 for the original
 #define MONOCULUS_ROCKET_RADIUS		146.0
 #define MONOCULUS_RIFT_TIME			4.0
 #define MONOCULUS_FLY_SPEED			250.0	//Horizontal
@@ -124,6 +125,7 @@ static void ClotPrecache()
 	PrecacheSound(MONOCULUS_CRIT_SOUND);
 	PrecacheSound(MONOCULUS_POP_SOUND);
 	PrecacheSound(MONOCULUS_SMOKE_SOUND);
+	PrecacheSound(MONOCULUS_SPAWN_SOUND);
 	PrecacheScriptSound("Halloween.EyeballBossIdle");
 	PrecacheScriptSound("Halloween.EyeballBossRage");
 	PrecacheScriptSound("Halloween.EyeballBossBecomeEnraged");
@@ -268,6 +270,7 @@ methodmap Monoculus < CClotBody
 		i_MonoCollision[entity] = GetEntProp(entity, Prop_Send, "m_CollisionGroup");
 
 		b_NpcIsInvulnerable[entity] = true;
+		EmitSoundToAll(MONOCULUS_SPAWN_SOUND);
 
 		float ground[3];
 		Monoculus_FindGround(pos, ground);
@@ -344,7 +347,7 @@ static float Monoculus_ReadData(const char[] data, float pos[3], bool &portal)
 	return scaling * 0.5;
 }
 
-static int Monoculus_FindTarget(const char[] name)
+int Monoculus_FindTarget(const char[] name)
 {
 	int entity = -1;
 	char buffer[64];
@@ -384,12 +387,12 @@ static void Monoculus_ClaimRaidSlot(int entity)
 	RaidModeScaling = f_MonoScaling[entity];
 }
 
-static bool Monoculus_ValidPlayer(int client)
+bool Monoculus_ValidPlayer(int client)
 {
 	return IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && TeutonType[client] == TEUTON_NONE && dieingstate[client] == 0;
 }
 
-static bool Monoculus_TraceSolid(int entity, int contentsMask)
+bool Monoculus_TraceSolid(int entity, int contentsMask)
 {
 	if(entity == 0)
 		return true;
@@ -402,7 +405,7 @@ static bool Monoculus_TraceAnything(int entity, int contentsMask, int self)
 	return entity != self;
 }
 
-static bool Monoculus_Blocked(const float from[3], const float to[3])
+bool Monoculus_Blocked(const float from[3], const float to[3])
 {
 	Handle trace = TR_TraceRayFilterEx(from, to, MASK_SOLID, RayType_EndPoint, Monoculus_TraceSolid);
 	bool hit = TR_DidHit(trace);
@@ -433,7 +436,7 @@ static bool Monoculus_Occupied(int entity, const float pos[3])
 	return hit;
 }
 
-static bool Monoculus_FindGround(const float pos[3], float ground[3])
+bool Monoculus_FindGround(const float pos[3], float ground[3])
 {
 	float start[3], end[3];
 	start = pos;
@@ -452,7 +455,7 @@ static bool Monoculus_FindGround(const float pos[3], float ground[3])
 	return hit;
 }
 
-static bool Monoculus_AboveNav(const float pos[3])
+bool Monoculus_AboveNav(const float pos[3])
 {
 	float ground[3];
 	if(!Monoculus_FindGround(pos, ground))

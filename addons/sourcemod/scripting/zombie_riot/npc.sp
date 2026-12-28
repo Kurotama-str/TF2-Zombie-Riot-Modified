@@ -466,6 +466,7 @@ void NPC_ConfigSetup()
 	Merasmus_OnMapStart_NPC();
 	Horsemann_OnMapStart_NPC();
 	Monoculus_OnMapStart_NPC();
+	Bombinomicon_OnMapStart_NPC();
 	Ruina_Storm_Weaver_MapStart();
 	Ruina_Storm_Weaver_Mid_MapStart();
 
@@ -2297,6 +2298,7 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/tf2/npc_merasmus.sp"
 #include "npc/tf2/npc_horsemann.sp"
 #include "npc/tf2/npc_monoculus.sp"
+#include "npc/tf2/npc_bombinomicon.sp"
 #include "npc/raidmode_bosses/npc_sensal_crystal_targeter.sp"
 
 #include "npc/ally/npc_vip_building.sp"
