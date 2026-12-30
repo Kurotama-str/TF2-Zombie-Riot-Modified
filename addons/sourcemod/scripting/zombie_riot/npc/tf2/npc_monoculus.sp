@@ -9,11 +9,13 @@
 #define MONOCULUS_POP_SOUND			"ambient/explosions/explode_4.wav"
 #define MONOCULUS_SMOKE_SOUND		"misc/halloween/spell_teleport.wav"
 #define MONOCULUS_SPAWN_SOUND		"ui/halloween_boss_summoned_monoculus.wav"
-#define MONOCULUS_RIFT				"Unstable Umbral Rift"
+#define MONOCULUS_RIFT				"Helljump"
 
 #define MONOCULUS_RAID_TIME			200.0
 #define MONOCULUS_ROCKET_DAMAGE		39.6	//Times the Messenger scaling, 50 for the original
 #define MONOCULUS_ROCKET_RADIUS		146.0
+#define MONOCULUS_ROCKET_SPEED		900.0
+#define MONOCULUS_ROCKET_SPEED_RAGE	1000.0
 #define MONOCULUS_RIFT_TIME			4.0
 #define MONOCULUS_FLY_SPEED			250.0	//Horizontal
 #define MONOCULUS_FLEE_SPEED		450.0	//Horizontal, after a melee hit
@@ -33,6 +35,32 @@
 #define MONOCULUS_CLIMB_HEIGHT		500.0	//Above the floor, after a melee hit
 #define MONOCULUS_CLIMB_TIME		8.0
 #define MONOCULUS_MIN_DISTANCE		200.0	//Horizontal
+#define MONOCULUS_RAGE_HOLD			350.0	//Raging, keeps to a player this close, horizontal
+#define MONOCULUS_MELEE_ARMOR		1.4		//Melee damage taken
+#define MONOCULUS_RAGE_ARMOR		1.1		//Same, raging
+#define MONOCULUS_CHARGE_ARMOR		0.8		//Same, during a charge
+
+#define MONOCULUS_CHARGE_FIRST		30.0	//Also after a phase change
+#define MONOCULUS_CHARGE_RAGE_CUT	5.0		//Off the cooldown each time it enrages
+#define MONOCULUS_CHARGE_WINDUP		2.0
+#define MONOCULUS_CHARGE_LOCK		0.2		//Horizontal aim is set this long before it goes, vertical only as it goes
+#define MONOCULUS_CHARGE_TURN		20.0	//Degrees a second it can steer by while charging
+#define MONOCULUS_CHARGE_HEIGHT		130.0	//Its middle above the target's ground, within melee reach
+#define MONOCULUS_CHARGE_RANGE		1500.0	//Also how far it goes
+#define MONOCULUS_CHARGE_START		1000.0	//Waits for someone this near before starting one
+#define MONOCULUS_CHARGE_CLOSE		500.0	//Winding up, hovers in until this near, horizontal
+#define MONOCULUS_CHARGE_CREEP		200.0	//At this speed
+#define MONOCULUS_CHARGE_DAMAGE		101.9	//Per hit, times the scaling, 325 on wave 30 with up to 8 players
+#define MONOCULUS_CHARGE_TRUE		0.5		//Added as true damage when raging
+#define MONOCULUS_CHARGE_TICK		0.1
+#define MONOCULUS_CHARGE_RADIUS		100.0	//Horizontal
+#define MONOCULUS_CHARGE_CORE		10.0	//Half size of the part that has to be inside something for him to portal
+#define MONOCULUS_CHARGE_SPEED		700.0
+#define MONOCULUS_CHARGE_SPEED_RAGE	800.0
+#define MONOCULUS_CHARGE_TRAIL		"materials/sprites/laserbeam.vmt"
+#define MONOCULUS_CHARGE_WARN_SOUND	"mvm/mvm_cpoint_klaxon.wav"
+#define MONOCULUS_CHARGE_SOUND		"weapons/demo_charge_windup1.wav"
+#define MONOCULUS_CHARGE_HIT_SOUND	"weapons/demo_charge_hit_flesh1.wav"
 #define MONOCULUS_MAX_DISTANCE		700.0	//Line of sight
 #define MONOCULUS_MAX_DISTANCE_RAGE	1200.0
 #define MONOCULUS_WALL_PENALTY		600.0
@@ -61,6 +89,13 @@ enum
 	Monoculus_Vanishing,	//Puff of smoke before the portals open
 	Monoculus_Portals,		//Portals are open, about to fire
 	Monoculus_Barrage		//Waiting for the rockets to land
+}
+
+enum
+{
+	Charge_None,
+	Charge_Windup,
+	Charge_Going
 }
 
 static int i_MonoState[MAXENTITIES];
@@ -97,7 +132,18 @@ static float f_MonoGoal[MAXENTITIES][3];
 static float f_MonoTeleportPos[MAXENTITIES][3];
 static float f_MonoEnterFrom[MAXENTITIES][3];
 static float f_MonoPhaseDamage[MAXPLAYERS + 1];
+static int i_MonoCharge[MAXENTITIES];
+static float f_MonoNextCharge[MAXENTITIES];
+static float f_MonoChargeGo[MAXENTITIES];
+static float f_MonoChargeDir[MAXENTITIES][3];
+static float f_MonoChargeLeft[MAXENTITIES];
+static bool b_MonoChargeLocked[MAXENTITIES];
+static bool b_MonoChargeRage[MAXENTITIES];
+static bool b_MonoInWall[MAXENTITIES];
+static int i_MonoTrail[MAXENTITIES];
+static float f_MonoChargeHitAt[MAXENTITIES][MAXPLAYERS + 1];
 static float f_MonoRocketBonus[MAXENTITIES];
+static float f_MonoRocketLast[MAXENTITIES][3];
 static StringMap h_MonoRageCooldown[MAXENTITIES];
 static ArrayList h_MonoPortals[MAXENTITIES];
 static ArrayList h_MonoRockets[MAXENTITIES];
@@ -126,6 +172,10 @@ static void ClotPrecache()
 	PrecacheSound(MONOCULUS_POP_SOUND);
 	PrecacheSound(MONOCULUS_SMOKE_SOUND);
 	PrecacheSound(MONOCULUS_SPAWN_SOUND);
+	PrecacheModel(MONOCULUS_CHARGE_TRAIL);
+	PrecacheSound(MONOCULUS_CHARGE_WARN_SOUND);
+	PrecacheSound(MONOCULUS_CHARGE_SOUND);
+	PrecacheSound(MONOCULUS_CHARGE_HIT_SOUND);
 	PrecacheScriptSound("Halloween.EyeballBossIdle");
 	PrecacheScriptSound("Halloween.EyeballBossRage");
 	PrecacheScriptSound("Halloween.EyeballBossBecomeEnraged");
@@ -203,8 +253,10 @@ methodmap Monoculus < CClotBody
 		npc.m_bDissapearOnDeath = true;
 		npc.m_bThisNpcIsABoss = true;
 		b_thisNpcIsARaid[entity] = true;
+		//Flies too high for the out of map check, which would keep spawn protection on forever
+		i_npcspawnprotection[entity] = NPC_SPAWNPROT_OFF;
 		b_NpcIgnoresTowerDefense[entity] = true;
-		npc.m_flMeleeArmor = 1.4;
+		npc.m_flMeleeArmor = MONOCULUS_MELEE_ARMOR;
 		npc.m_flRangedArmor = 0.7;
 
 		b_NoGravity[entity] = true;
@@ -229,6 +281,9 @@ methodmap Monoculus < CClotBody
 		i_MonoPhase[entity] = 1;
 		b_MonoPhasePending[entity] = false;
 		i_MonoShots[entity] = 0;
+		i_MonoCharge[entity] = Charge_None;
+		b_MonoInWall[entity] = false;
+		i_MonoTrail[entity] = INVALID_ENT_REFERENCE;
 		i_MonoEntranceStep[entity] = 0;
 		f_MonoRageEnd[entity] = 0.0;
 		f_MonoClimbEnd[entity] = 0.0;
@@ -271,6 +326,16 @@ methodmap Monoculus < CClotBody
 
 		b_NpcIsInvulnerable[entity] = true;
 		EmitSoundToAll(MONOCULUS_SPAWN_SOUND);
+
+		//The wave music makes way for the jingle, and comes back after
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(IsClientInGame(client))
+			{
+				Music_Stop_All(client);
+				SetMusicTimer(client, GetTime() + 10);
+			}
+		}
 
 		float ground[3];
 		Monoculus_FindGround(pos, ground);
@@ -546,6 +611,59 @@ static float Monoculus_DesiredHeight(Monoculus npc)
 }
 
 //Picks a spot around the target, returns false when nothing fits
+//The closest player within reach horizontally, 0 if none
+static int Monoculus_PlayerNear(const float pos[3])
+{
+	int closest;
+	float best = MONOCULUS_RAGE_HOLD * MONOCULUS_RAGE_HOLD;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!Monoculus_ValidPlayer(client))
+			continue;
+
+		float vecClient[3];
+		GetClientAbsOrigin(client, vecClient);
+		float x = vecClient[0] - pos[0];
+		float y = vecClient[1] - pos[1];
+		if(x * x + y * y < best)
+		{
+			best = x * x + y * y;
+			closest = client;
+		}
+	}
+	return closest;
+}
+
+//Somewhere else that is still close to them
+static void Monoculus_RageSpot(Monoculus npc, int client, float result[3])
+{
+	int entity = npc.index;
+	float current[3], origin[3];
+	GetAbsOrigin(entity, current);
+	GetClientAbsOrigin(client, origin);
+
+	result = current;
+	result[2] = Monoculus_DesiredHeight(npc);
+	for(int i; i < 16; i++)
+	{
+		float pos[3];
+		float angle = GetRandomFloat(0.0, 6.28318);
+		float distance = GetRandomFloat(50.0, MONOCULUS_RAGE_HOLD - 50.0);
+		pos[0] = origin[0] + Cosine(angle) * distance;
+		pos[1] = origin[1] + Sine(angle) * distance;
+		pos[2] = result[2];
+		Monoculus_ClampZone(entity, pos);
+
+		float x = pos[0] - current[0];
+		float y = pos[1] - current[1];
+		if(x * x + y * y < 150.0 * 150.0 || Monoculus_HullBlocked(pos, pos) || TR_PointOutsideWorld(pos))
+			continue;
+
+		result = pos;
+		return;
+	}
+}
+
 static bool Monoculus_FindSpot(Monoculus npc, int target, bool teleport, float result[3])
 {
 	int entity = npc.index;
@@ -729,6 +847,13 @@ static void Monoculus_ClotThink(int iNPC)
 	float delta = fmin(gameTime - f_MonoLastThink[iNPC], 0.1);
 	f_MonoLastThink[iNPC] = gameTime;
 
+	//Nothing shoots at Teutons, so they get the rift for free to be able to reach it
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && TeutonType[client] != TEUTON_NONE)
+			ApplyStatusEffect(iNPC, client, MONOCULUS_RIFT, 0.5);
+	}
+
 	//A freed raid slot is taken over, the timer is shared
 	if(!IsValidEntity(EntRefToEntIndex(RaidBossActive)))
 	{
@@ -754,6 +879,8 @@ static void Monoculus_ClotThink(int iNPC)
 	npc.SetVelocity({0.0, 0.0, 0.0});
 	npc.Update();
 	Monoculus_LowerShield(iNPC);
+	//Set on the armor itself so the health HUD shows it
+	npc.m_flMeleeArmor = i_MonoCharge[iNPC] ? MONOCULUS_CHARGE_ARMOR : (npc.m_bRaging ? MONOCULUS_RAGE_ARMOR : MONOCULUS_MELEE_ARMOR);
 
 	switch(i_MonoState[iNPC])
 	{
@@ -895,6 +1022,8 @@ static void Monoculus_StartFighting(Monoculus npc)
 	i_MonoState[entity] = Monoculus_Fighting;
 	b_NpcIsInvulnerable[entity] = false;
 	i_MonoShots[entity] = 0;
+	i_MonoCharge[entity] = Charge_None;
+	f_MonoNextCharge[entity] = gameTime + MONOCULUS_CHARGE_FIRST;
 	npc.m_iTarget = 0;
 	f_MonoNextTarget[entity] = 0.0;
 	f_MonoNextGoal[entity] = 0.0;
@@ -915,7 +1044,10 @@ static void Monoculus_TryRage(Monoculus npc, const char[] key)
 
 	h_MonoRageCooldown[npc.index].SetValue(key, GetGameTime() + MONOCULUS_RAGE_COOLDOWN);
 	if(!npc.m_bRaging)
+	{
 		npc.Voice("Halloween.EyeballBossBecomeEnraged");
+		f_MonoNextCharge[npc.index] -= MONOCULUS_CHARGE_RAGE_CUT;
+	}
 
 	f_MonoRageEnd[npc.index] = GetGameTime() + MONOCULUS_RAGE_TIME;
 }
@@ -973,6 +1105,15 @@ static void Monoculus_Fight(Monoculus npc, float delta)
 		f_MonoNextSound[entity] = gameTime + (npc.m_bRaging ? GetRandomFloat(1.0, 2.0) : GetRandomFloat(3.0, 5.0));
 		npc.Voice(npc.m_bRaging ? "Halloween.EyeballBossRage" : "Halloween.EyeballBossIdle");
 	}
+
+	if(i_MonoCharge[entity])
+	{
+		Monoculus_Charge(npc, delta);
+		return;
+	}
+
+	if(f_MonoNextCharge[entity] < gameTime && !f_MonoTeleportAt[entity] && !i_MonoShots[entity] && Monoculus_StartCharge(npc))
+		return;
 
 	if(f_MonoTeleportAt[entity])
 	{
@@ -1034,13 +1175,38 @@ static void Monoculus_Fight(Monoculus npc, float delta)
 		f_MonoNextGoal[entity] = fmin(f_MonoNextGoal[entity], gameTime + MONOCULUS_LINGER_TIME);
 	}
 
+	//Too angry to run from anyone who comes up to it, only circles around them
+	int nearby;
+	if(npc.m_bRaging)
+	{
+		f_MonoClimbEnd[entity] = 0.0;
+		nearby = Monoculus_PlayerNear(pos);
+
+		//Drops a spot that would take it away
+		if(nearby)
+		{
+			float vecClient[3];
+			GetClientAbsOrigin(nearby, vecClient);
+			float x = vecClient[0] - f_MonoGoal[entity][0];
+			float y = vecClient[1] - f_MonoGoal[entity][1];
+			if(x * x + y * y > MONOCULUS_RAGE_HOLD * MONOCULUS_RAGE_HOLD)
+				f_MonoNextGoal[entity] = 0.0;
+		}
+	}
+
 	if(valid && f_MonoNextGoal[entity] < gameTime)
 	{
 		f_MonoNextGoal[entity] = gameTime + MONOCULUS_MOVE_TIME;
 		b_MonoArrived[entity] = false;
 
 		float goal[3];
-		if(Monoculus_FindSpot(npc, target, false, goal))
+		if(nearby)
+		{
+			Monoculus_RageSpot(npc, nearby, f_MonoGoal[entity]);
+			f_MonoBestDistance[entity] = FAR_FUTURE;
+			f_MonoProgressTime[entity] = gameTime;
+		}
+		else if(Monoculus_FindSpot(npc, target, false, goal))
 		{
 			if(GetVectorDistance(goal, f_MonoGoal[entity]) > 100.0)
 			{
@@ -1072,7 +1238,7 @@ static void Monoculus_Fight(Monoculus npc, float delta)
 
 		float start[3];
 		GetAbsOrigin(entity, start);
-		Monoculus_Shoot(npc, start, target, npc.m_iPhase >= 3 || npc.m_bRaging, npc.m_bRaging);
+		Monoculus_Shoot(npc, start, target, npc.m_bRaging);
 
 		if(--i_MonoShots[entity])
 		{
@@ -1095,28 +1261,409 @@ static void Monoculus_Fight(Monoculus npc, float delta)
 	}
 }
 
-static int Monoculus_Shoot(Monoculus npc, float start[3], int target, bool lead, bool raging)
+static float Monoculus_Flat(const float from[3], int client)
 {
-	float speed = 500.0 * npc.m_iPhase;
-	if(raging)
-		speed += 500.0;
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	float x = pos[0] - from[0];
+	float y = pos[1] - from[1];
+	return SquareRoot(x * x + y * y);
+}
+
+//The current target if it can reach them, else the closest it can
+static int Monoculus_ChargeTarget(Monoculus npc, float range)
+{
+	float pos[3];
+	GetAbsOrigin(npc.index, pos);
+
+	int current = npc.m_iTarget;
+	if(current > 0 && current <= MaxClients && Monoculus_ValidPlayer(current) && Monoculus_Flat(pos, current) <= range)
+		return current;
+
+	int closest;
+	float best = range;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!Monoculus_ValidPlayer(client))
+			continue;
+
+		float distance = Monoculus_Flat(pos, client);
+		if(distance <= best)
+		{
+			best = distance;
+			closest = client;
+		}
+	}
+	return closest;
+}
+
+static bool Monoculus_StartCharge(Monoculus npc)
+{
+	int target = Monoculus_ChargeTarget(npc, MONOCULUS_CHARGE_START);
+	if(!target)
+		return false;
+
+	int entity = npc.index;
+	npc.m_iTarget = target;
+	i_MonoCharge[entity] = Charge_Windup;
+	f_MonoChargeGo[entity] = GetGameTime() + MONOCULUS_CHARGE_WINDUP;
+	b_MonoChargeLocked[entity] = false;
+	f_MonoClimbEnd[entity] = 0.0;
+	EmitSoundToAll(MONOCULUS_CHARGE_WARN_SOUND);
+	return true;
+}
+
+static void Monoculus_Charge(Monoculus npc, float delta)
+{
+	int entity = npc.index;
+	float gameTime = GetGameTime();
+	float pos[3];
+	GetAbsOrigin(entity, pos);
+
+	if(i_MonoCharge[entity] == Charge_Windup)
+	{
+		float left = f_MonoChargeGo[entity] - gameTime;
+		if(!b_MonoChargeLocked[entity])
+		{
+			int target = Monoculus_ChargeTarget(npc, MONOCULUS_CHARGE_RANGE);
+			if(target)
+				npc.m_iTarget = target;
+			else
+				target = npc.m_iTarget;
+
+			if(target <= 0 || !IsValidEnemy(entity, target))
+			{
+				i_MonoCharge[entity] = Charge_None;
+				f_MonoNextCharge[entity] = gameTime + 2.0;
+				return;
+			}
+
+			Monoculus_Face(npc, target);
+
+			float vecTarget[3], ground[3];
+			GetAbsOrigin(target, vecTarget);
+			Monoculus_FindGround(vecTarget, ground);
+			//Gets down to melee height by the time it locks on
+			float ratio = fmin(1.0, delta / fmax(left - MONOCULUS_CHARGE_LOCK, delta));
+			pos[2] += (ground[2] + MONOCULUS_CHARGE_HEIGHT - pos[2]) * ratio;
+			float flat = Monoculus_Flat(pos, target);
+			if(flat > MONOCULUS_CHARGE_CLOSE)
+			{
+				float step = fmin(MONOCULUS_CHARGE_CREEP * fl_Extra_Speed[entity] * delta, flat - MONOCULUS_CHARGE_CLOSE);
+				float next[3];
+				next = pos;
+				next[0] += (vecTarget[0] - pos[0]) * step / flat;
+				next[1] += (vecTarget[1] - pos[1]) * step / flat;
+				if(!Monoculus_HullBlocked(pos, next))
+					pos = next;
+			}
+			SDKCall_SetLocalOrigin(entity, pos);
+
+			if(left <= MONOCULUS_CHARGE_LOCK)
+			{
+				b_MonoChargeLocked[entity] = true;
+				float direction[3], center[3];
+				WorldSpaceCenter(target, center);
+				SubtractVectors(center, pos, direction);
+				direction[2] = 0.0;
+				NormalizeVector(direction, direction);
+				f_MonoChargeDir[entity] = direction;
+
+				float angles[3];
+				GetVectorAngles(direction, angles);
+				SDKCall_SetAbsAngle(entity, angles);
+			}
+			return;
+		}
+
+		if(left > 0.0)
+			return;
+
+		//Up or down to wherever they are now
+		int aimed = npc.m_iTarget;
+		if(aimed > 0 && IsValidEnemy(entity, aimed))
+		{
+			float center[3];
+			WorldSpaceCenter(aimed, center);
+			float flat = Monoculus_Flat(pos, aimed);
+			if(flat > 1.0)
+			{
+				f_MonoChargeDir[entity][2] = (center[2] - pos[2]) / flat;
+			}
+			else
+			{
+				f_MonoChargeDir[entity][0] = 0.0;
+				f_MonoChargeDir[entity][1] = 0.0;
+				f_MonoChargeDir[entity][2] = center[2] > pos[2] ? 1.0 : -1.0;
+			}
+
+			float direction[3], angles[3];
+			direction = f_MonoChargeDir[entity];
+			NormalizeVector(direction, direction);
+			f_MonoChargeDir[entity] = direction;
+			GetVectorAngles(direction, angles);
+			SDKCall_SetAbsAngle(entity, angles);
+		}
+
+		i_MonoCharge[entity] = Charge_Going;
+		f_MonoChargeLeft[entity] = MONOCULUS_CHARGE_RANGE;
+		b_MonoChargeRage[entity] = npc.m_bRaging;
+		b_MonoInWall[entity] = false;
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			f_MonoChargeHitAt[entity][client] = 0.0;
+		}
+		Monoculus_StartTrail(entity);
+		EmitSoundToAll(MONOCULUS_CHARGE_SOUND, entity, SNDCHAN_STATIC, RAIDBOSS_ZOMBIE_SOUNDLEVEL, _, 1.0);
+		EmitSoundToAll(MONOCULUS_CHARGE_SOUND, entity, SNDCHAN_AUTO, RAIDBOSS_ZOMBIE_SOUNDLEVEL, _, 1.0);
+	}
+
+	float speed = (b_MonoChargeRage[entity] ? MONOCULUS_CHARGE_SPEED_RAGE : MONOCULUS_CHARGE_SPEED);
+	Monoculus_Steer(npc, pos, delta);
+	float step = fmin(speed * fl_Extra_Speed[entity] * delta, f_MonoChargeLeft[entity]);
+	f_MonoChargeLeft[entity] -= step;
+
+	float next[3];
+	next = pos;
+	for(int a; a < 3; a++)
+		next[a] += f_MonoChargeDir[entity][a] * step;
+
+	//Goes through anything solid by way of a portal on each side
+	//Small enough that skimming the floor to reach someone doesn't count
+	bool inWall = Monoculus_InSolid(next);
+	if(inWall != b_MonoInWall[entity])
+	{
+		b_MonoInWall[entity] = inWall;
+		if(inWall)
+			Monoculus_ChargePortal(pos, f_MonoChargeDir[entity], 1.0);
+		else
+			Monoculus_ChargePortal(next, f_MonoChargeDir[entity], -1.0);
+
+		Monoculus_SetHidden(npc, inWall);
+	}
+
+	SDKCall_SetLocalOrigin(entity, next);
+	if(!inWall)
+		Monoculus_Trample(npc, next);
+
+	if(f_MonoChargeLeft[entity] > 0.0)
+		return;
+
+	Monoculus_EndCharge(npc, next);
+}
+
+static bool Monoculus_InSolid(float pos[3])
+{
+	if(TR_PointOutsideWorld(pos))
+		return true;
+
+	float mins[3], maxs[3];
+	mins[0] = mins[1] = mins[2] = -MONOCULUS_CHARGE_CORE;
+	maxs[0] = maxs[1] = maxs[2] = MONOCULUS_CHARGE_CORE;
+	Handle trace = TR_TraceHullFilterEx(pos, pos, mins, maxs, MASK_PLAYERSOLID, Monoculus_TraceSolid);
+	bool hit = TR_DidHit(trace);
+	delete trace;
+	return hit;
+}
+
+//A slight turn towards the target, never back around once past them
+static void Monoculus_Steer(Monoculus npc, const float pos[3], float delta)
+{
+	int entity = npc.index;
+	int target = npc.m_iTarget;
+	if(target <= 0 || !IsValidEnemy(entity, target))
+		return;
+
+	float direction[3], wanted[3];
+	direction = f_MonoChargeDir[entity];
+	WorldSpaceCenter(target, wanted);
+	SubtractVectors(wanted, pos, wanted);
+	NormalizeVector(wanted, wanted);
+
+	float dot = fmin(1.0, GetVectorDotProduct(direction, wanted));
+	if(dot <= 0.0)
+		return;
+
+	float limit = DegToRad(MONOCULUS_CHARGE_TURN * delta);
+	if(ArcCosine(dot) <= limit)
+	{
+		direction = wanted;
+	}
+	else
+	{
+		float side[3];
+		for(int a; a < 3; a++)
+			side[a] = wanted[a] - direction[a] * dot;
+
+		NormalizeVector(side, side);
+		for(int a; a < 3; a++)
+			direction[a] += side[a] * Tangent(limit);
+
+		NormalizeVector(direction, direction);
+	}
+
+	f_MonoChargeDir[entity] = direction;
+
+	float angles[3];
+	GetVectorAngles(direction, angles);
+	SDKCall_SetAbsAngle(entity, angles);
+}
+
+static void Monoculus_StartTrail(int entity)
+{
+	Monoculus_StopTrail(entity);
+
+	int trail = CreateEntityByName("env_spritetrail");
+	if(trail == -1)
+		return;
+
+	DispatchKeyValue(trail, "spritename", MONOCULUS_CHARGE_TRAIL);
+	DispatchKeyValue(trail, "lifetime", "0.6");
+	DispatchKeyValue(trail, "startwidth", "70.0");
+	DispatchKeyValue(trail, "endwidth", "1.0");
+	DispatchKeyValue(trail, "rendermode", "5");
+	DispatchKeyValue(trail, "rendercolor", "155 0 155");
+	DispatchKeyValue(trail, "renderamt", "255");
+	DispatchSpawn(trail);
+
+	float pos[3];
+	GetAbsOrigin(entity, pos);
+	TeleportEntity(trail, pos, NULL_VECTOR, NULL_VECTOR);
+	SetVariantString("!activator");
+	AcceptEntityInput(trail, "SetParent", entity);
+	i_MonoTrail[entity] = EntIndexToEntRef(trail);
+}
+
+static void Monoculus_StopTrail(int entity)
+{
+	int trail = EntRefToEntIndex(i_MonoTrail[entity]);
+	if(trail > MaxClients && IsValidEntity(trail))
+		RemoveEntity(trail);
+
+	i_MonoTrail[entity] = INVALID_ENT_REFERENCE;
+}
+
+//On the surface ahead of or behind the position
+static void Monoculus_ChargePortal(const float pos[3], const float direction[3], float side)
+{
+	float end[3], spot[3], angles[3];
+	for(int a; a < 3; a++)
+		end[a] = pos[a] + direction[a] * side * 200.0;
+
+	spot = pos;
+	float normal[3];
+	for(int a; a < 3; a++)
+		normal[a] = -direction[a] * side;
+
+	Handle trace = TR_TraceRayFilterEx(pos, end, MASK_PLAYERSOLID, RayType_EndPoint, Monoculus_TraceSolid);
+	if(TR_DidHit(trace))
+	{
+		TR_GetEndPosition(spot, trace);
+		TR_GetPlaneNormal(trace, normal);
+	}
+	delete trace;
+
+	for(int a; a < 3; a++)
+		spot[a] += normal[a] * 5.0;
+
+	//The vortex lies flat, this stands it up against the surface
+	GetVectorAngles(normal, angles);
+	angles[0] += 90.0;
+	ParticleEffectAtWithRotation(spot, angles, "eyeboss_tp_vortex", 1.5);
+	EmitSoundToAll(MONOCULUS_SMOKE_SOUND, SOUND_FROM_WORLD, .origin = spot, .level = RAIDBOSS_ZOMBIE_SOUNDLEVEL);
+}
+
+static void Monoculus_Trample(Monoculus npc, const float pos[3])
+{
+	int entity = npc.index;
+	float gameTime = GetGameTime();
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!Monoculus_ValidPlayer(client) || f_MonoChargeHitAt[entity][client] > gameTime)
+			continue;
+
+		float center[3];
+		WorldSpaceCenter(client, center);
+		if(Monoculus_Flat(pos, client) > MONOCULUS_CHARGE_RADIUS || FloatAbs(center[2] - pos[2]) > MONOCULUS_CHARGE_HEIGHT || Monoculus_Blocked(pos, center))
+			continue;
+
+		f_MonoChargeHitAt[entity][client] = gameTime + MONOCULUS_CHARGE_TICK;
+
+		float damage = MONOCULUS_CHARGE_DAMAGE * f_MonoScaling[entity];
+		SDKHooks_TakeDamage(client, entity, entity, damage, DMG_CLUB, -1, _, center);
+		if(b_MonoChargeRage[entity])
+			SDKHooks_TakeDamage(client, entity, entity, damage * MONOCULUS_CHARGE_TRUE, DMG_TRUEDAMAGE, -1, _, center);
+
+		EmitSoundToAll(MONOCULUS_CHARGE_HIT_SOUND, client, _, NORMAL_ZOMBIE_SOUNDLEVEL);
+
+		//Carried along with him, so standing still keeps them in the way
+		float velocity[3];
+		velocity = f_MonoChargeDir[entity];
+		ScaleVector(velocity, (b_MonoChargeRage[entity] ? MONOCULUS_CHARGE_SPEED_RAGE : MONOCULUS_CHARGE_SPEED) * fl_Extra_Speed[entity]);
+		velocity[2] = fmax(velocity[2], 100.0);
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
+	}
+}
+
+static void Monoculus_EndCharge(Monoculus npc, float pos[3])
+{
+	int entity = npc.index;
+	float gameTime = GetGameTime();
+
+	//Before any teleport, which would streak it across the map
+	Monoculus_StopTrail(entity);
+
+	if(b_MonoInWall[entity])
+		Monoculus_SetHidden(npc, false);
+
+	//Teleports back if it ended up somewhere it can't fly
+	float clamped[3];
+	clamped = pos;
+	Monoculus_ClampZone(entity, clamped);
+	if(b_MonoInWall[entity] || GetVectorDistance(pos, clamped) > 1.0 || !Monoculus_AboveNav(pos))
+	{
+		float spot[3];
+		int target = Monoculus_PickTarget(npc);
+		if(target <= 0 || !Monoculus_FindSpot(npc, target, true, spot))
+		{
+			spot = f_MonoZone[entity];
+			spot[2] += MONOCULUS_HEIGHT;
+		}
+
+		SDKCall_SetLocalOrigin(entity, spot);
+		ParticleEffectAt(spot, "ghost_appearation", 2.0);
+		npc.Voice("Halloween.EyeballBossTeleport");
+		npc.Animate("teleport_in");
+		pos = spot;
+	}
+
+	b_MonoInWall[entity] = false;
+	i_MonoCharge[entity] = Charge_None;
+	f_MonoNextCharge[entity] = gameTime + (npc.m_iPhase >= 3 ? 30.0 : (npc.m_iPhase == 2 ? 45.0 : 60.0));
+	f_MonoNextSalvo[entity] = gameTime + 1.0;
+	f_MonoNextGoal[entity] = 0.0;
+	f_MonoGoal[entity] = pos;
+	f_MonoBestDistance[entity] = FAR_FUTURE;
+	f_MonoProgressTime[entity] = gameTime;
+}
+
+static int Monoculus_Shoot(Monoculus npc, float start[3], int target, bool raging)
+{
+	float speed = raging ? MONOCULUS_ROCKET_SPEED_RAGE : MONOCULUS_ROCKET_SPEED;
 
 	float aim[3];
 	WorldSpaceCenter(target, aim);
-	if(lead)
-	{
-		float velocity[3];
-		GetEntPropVector(target, Prop_Data, "m_vecAbsVelocity", velocity);
-		float travel = GetVectorDistance(start, aim) / speed;
-		float predicted[3];
-		predicted = aim;
-		predicted[0] += velocity[0] * travel;
-		predicted[1] += velocity[1] * travel;
+	float velocity[3];
+	GetEntPropVector(target, Prop_Data, "m_vecAbsVelocity", velocity);
+	float travel = GetVectorDistance(start, aim) / speed;
+	float predicted[3];
+	predicted = aim;
+	predicted[0] += velocity[0] * travel;
+	predicted[1] += velocity[1] * travel;
 
-		//Never lead into a wall
-		if(!Monoculus_Blocked(aim, predicted))
-			aim = predicted;
-	}
+	//Never lead into a wall
+	if(!Monoculus_Blocked(aim, predicted))
+		aim = predicted;
 
 	float angles[3];
 	MakeVectorFromPoints(start, aim, angles);
@@ -1140,8 +1687,29 @@ static int Monoculus_Shoot(Monoculus npc, float start[3], int target, bool lead,
 	SetEntityModel(projectile, MONOCULUS_ROCKET_MODEL);
 	f_MonoRocketBonus[projectile] = raging ? 0.1 * npc.m_iPhase : 0.0;
 	WandProjectile_ApplyFunctionToEntity(projectile, Monoculus_RocketTouch);
+	f_MonoRocketLast[projectile] = from;
+	CreateTimer(0.1, Monoculus_Timer_Stuck, EntIndexToEntRef(projectile), TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 	EmitSoundToAll(MONOCULUS_ROCKET_SOUND, npc.index, SNDCHAN_STATIC, RAIDBOSS_ZOMBIE_SOUNDLEVEL, _, BOSS_ZOMBIE_VOLUME);
 	return projectile;
+}
+
+//Some walls can hold one in place without it ever counting as a hit
+static Action Monoculus_Timer_Stuck(Handle timer, int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(!IsValidEntity(entity))
+		return Plugin_Stop;
+
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	if(GetVectorDistance(pos, f_MonoRocketLast[entity]) < 20.0)
+	{
+		Monoculus_RocketTouch(entity, 0);
+		return Plugin_Stop;
+	}
+
+	f_MonoRocketLast[entity] = pos;
+	return Plugin_Continue;
 }
 
 static void Monoculus_RocketTouch(int entity, int target)
@@ -1195,7 +1763,7 @@ static void Monoculus_RocketTouch(int entity, int target)
 					EmitSoundToClient(victim, MONOCULUS_CRIT_SOUND);
 			}
 
-			//A way up to reach it with melee
+			//A way up to reach it with melee. After the damage, so one eye is safe and the next ones hit harder
 			ApplyStatusEffect(owner, victim, MONOCULUS_RIFT, MONOCULUS_RIFT_TIME);
 		}
 	}
@@ -1226,6 +1794,9 @@ static void Monoculus_Vanish(Monoculus npc)
 	f_MonoTeleportAt[entity] = 0.0;
 	f_MonoRageEnd[entity] = 0.0;
 	f_MonoClimbEnd[entity] = 0.0;
+	i_MonoCharge[entity] = Charge_None;
+	b_MonoInWall[entity] = false;
+	Monoculus_StopTrail(entity);
 	Monoculus_Looks(npc);
 
 	float pos[3];
@@ -1394,7 +1965,7 @@ static void Monoculus_FireBarrage(Monoculus npc)
 		pos[1] = data[1];
 		pos[2] = data[2];
 
-		int projectile = Monoculus_Shoot(npc, pos, client, true, userid < 0);
+		int projectile = Monoculus_Shoot(npc, pos, client, userid < 0);
 		if(projectile != -1)
 			h_MonoRockets[entity].Push(EntIndexToEntRef(projectile));
 	}
@@ -1404,6 +1975,8 @@ static Action Monoculus_OnTakeDamage(int victim, int &attacker, int &inflictor, 
 {
 	if(attacker <= 0)
 		return Plugin_Continue;
+
+	bool raging = view_as<Monoculus>(victim).m_bRaging;
 
 	//Phases can't be skipped
 	int phase = i_MonoPhase[victim];
@@ -1424,7 +1997,7 @@ static Action Monoculus_OnTakeDamage(int victim, int &attacker, int &inflictor, 
 	{
 		f_MonoPhaseDamage[attacker] += damage;
 
-		if((damagetype & DMG_CLUB) && !(i_HexCustomDamageTypes[victim] & ZR_DAMAGE_DO_NOT_APPLY_BURN_OR_BLEED))
+		if(!raging && !i_MonoCharge[victim] && (damagetype & DMG_CLUB) && !(i_HexCustomDamageTypes[victim] & ZR_DAMAGE_DO_NOT_APPLY_BURN_OR_BLEED))
 		{
 			float pos[3];
 			GetClientAbsOrigin(attacker, pos);

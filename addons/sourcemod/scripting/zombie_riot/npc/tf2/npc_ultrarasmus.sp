@@ -8,10 +8,14 @@
 #define ULTRA_LASER_MATERIAL	"materials/sprites/laser.vmt"
 #define ULTRA_HALO_MATERIAL		"materials/sprites/halo01.vmt"
 #define ULTRA_PORTAL_SOUND		"misc/halloween/spell_teleport.wav"
-#define ULTRA_LASER_SOUND		"npc/sniper/reload1.wav"	//Stella's
 #define ULTRA_SKELETON_SOUND	"misc/halloween/skeleton_break.wav"
 
 #define ULTRA_RAID_TIME			500.0
+
+//All times the scaling, about 29 at wave 45
+#define ULTRA_STAFF_DAMAGE		42.0	//To punish meleeing him while he isn't stunned
+#define ULTRA_ZAP_DAMAGE		20.0
+#define ULTRA_BOMB_DAMAGE		40.0
 #define ULTRA_PHASE2_TIME		350.0	//Time left
 #define ULTRA_PHASE3_TIME		200.0
 #define ULTRA_PHASE2_HEALTH		0.67	//Of max health
@@ -20,6 +24,7 @@
 #define ULTRA_HHH_HEALTH		(4.0 / 15.0)	//Of his own max health
 #define ULTRA_MONO_HEALTH		(3.0 / 15.0)
 #define ULTRA_SUMMON_TIME		3.0		//Portal shows before the boss does
+#define ULTRA_MELEE_ARMOR		0.95	//None while stunned
 #define ULTRA_RANGED_ARMOR		0.35	//Halved on top of Merasmus' while there are no bridges
 #define ULTRA_RANGED_MELEEPHASE	0.7
 
@@ -28,7 +33,7 @@
 #define ULTRA_RISE_DEPTH		3450.0	//His head starts just under the bottom of the skybox
 #define ULTRA_TURN_SPEED		90.0	//Degrees per second
 
-#define ULTRA_BRIDGE_TIME		7.0		//Then the bridges take 5 more to leave
+#define ULTRA_BRIDGE_TIME		10.0		//Then the bridges take 5 more to leave
 #define ULTRA_STUN_TIME			12.0
 
 #define ULTRA_MELEE_RANGE		220.0	//Horizontal, only reached by landing on him
@@ -38,6 +43,9 @@
 #define ULTRA_ZAP_TARGETS		6
 
 #define ULTRA_BOMB_COOLDOWN		10.0
+#define ULTRA_BOMB_KNOCKBACK	900.0	//Right on top of it, 30% of that at the edge
+#define ULTRA_CURSED_CHANCE		0.2		//Per skeleton, a Cursed one instead
+#define ULTRA_CURSED_DAMAGE		0.15	//Times the boss' scaling, about the last waves' Cursed
 #define ULTRA_BOMB_FLIGHT		2.5
 #define ULTRA_BOMB_FUSE			1.0		//After landing
 #define ULTRA_BOMB_ARC			600.0
@@ -46,17 +54,27 @@
 #define ULTRA_LASER_WARNING		2.0
 #define ULTRA_LASER_TIME		8.0
 #define ULTRA_LASER_PATIENCE	1.0		//Behind a wall this long, it picks someone else
-#define ULTRA_LASER_SPEED		240.0	//How fast the beam's end follows
-#define ULTRA_LASER_DAMAGE		1.0		//Per 0.1s, times the scaling
-#define ULTRA_LASER_WIDTH		35.0	//Hit distance from the beam's middle
+#define ULTRA_LASER_TURN		25.0	//Degrees per second the beam swings after its target
+#define ULTRA_LASER_DAMAGE		3.6		//Per 0.1s, times the scaling
+#define ULTRA_LASER_CHAOS		0.1		//Of the hit, added as chaos to wear armor down
+#define ULTRA_LASER_WIDTH		60.0	//Hit distance from the beam's middle
+#define ULTRA_LASER_ALERT		3.0		//Klaxon this long before it picks someone
+#define ULTRA_LASER_ALERT_SOUND	"mvm/mvm_cpoint_klaxon.wav"
+#define ULTRA_LASER_FIRE_SOUND	"weapons/physcannon/superphys_launch4.wav"
 
 #define ULTRA_PROP_COOLDOWN		45.0
 
 #define ULTRA_SKELETON_COOLDOWN	12.0
 #define ULTRA_SKELETON_WAVE		3
 #define ULTRA_SKELETON_MAX		14
-#define ULTRA_SKELETON_DAMAGE	6.0
+#define ULTRA_SKELETON_DAMAGE	7.0
 #define ULTRA_SKELETON_HEALTH	200		//Boss max health divided by this
+#define ULTRA_SKELETON_HAT		"models/player/items/all_class/merasmus_skull_sniper.mdl"
+#define ULTRA_CAR_CHANCE		0.2		//Per summoning, one of them comes in a bumper car
+#define ULTRA_CAR_HEALTH		3.0		//Times a skeleton's health
+#define ULTRA_DUCK_CHANCE		0.2		//Of those cars, to carry a bonus duck instead of a bomb
+#define ULTRA_DUCK_HEALTH		2.5		//Times a skeleton's health
+#define ULTRA_CAR_DAMAGE		0.05	//Times the boss' scaling, as the car already hits hard
 
 #define ULTRA_FAKE_DELAY		30.0	//Between fake Bombinomicon barrages
 
@@ -215,6 +233,8 @@ static float f_UltraNextBomb[MAXENTITIES];
 static float f_UltraNextLaser[MAXENTITIES];
 static float f_UltraLaserStart[MAXENTITIES];
 static float f_UltraLaserTick[MAXENTITIES];
+static float f_UltraLaserSound[MAXENTITIES];
+static bool b_UltraLaserAlerted[MAXENTITIES];
 static float f_UltraLaserBlocked[MAXENTITIES];
 static float f_UltraLaserAim[MAXENTITIES][3];
 static float f_UltraNextProps[MAXENTITIES];
@@ -239,7 +259,7 @@ void Ultrarasmus_OnMapStart_NPC()
 	NPC_Add(data);
 
 	NPCData skeleton;
-	strcopy(skeleton.Name, sizeof(skeleton.Name), "Skeleton");
+	strcopy(skeleton.Name, sizeof(skeleton.Name), "Doubleskulled");
 	strcopy(skeleton.Plugin, sizeof(skeleton.Plugin), "npc_ultrarasmus_skeleton");
 	strcopy(skeleton.Icon, sizeof(skeleton.Icon), "pyro");
 	skeleton.IconCustom = false;
@@ -255,11 +275,15 @@ static void ClotPrecache()
 	Merasmus_PrecacheAssets();
 	PrecacheModel(ULTRA_MODEL);
 	PrecacheModel(ULTRA_SKELETON_MODEL);
+	PrecacheModel(ULTRA_SKELETON_HAT);
 	PrecacheModel(ULTRA_BEAM_MATERIAL);
 	i_UltraBeam = PrecacheModel(ULTRA_LASER_MATERIAL);
 	i_UltraHalo = PrecacheModel(ULTRA_HALO_MATERIAL);
 	PrecacheSound(ULTRA_PORTAL_SOUND);
-	PrecacheSound(ULTRA_LASER_SOUND);
+	PrecacheSoundArray(g_DefaultLaserLaunchSound);
+	PrecacheSound(ULTRA_LASER_ALERT_SOUND);
+	PrecacheSound(ULTRA_LASER_FIRE_SOUND);
+	PrecacheSoundCustom(g_RuinaLaserLoop[0]);
 	PrecacheSound(ULTRA_SKELETON_SOUND);
 	PrecacheParticleSystem("eyeboss_tp_vortex");
 	PrecacheParticleSystem("merasmus_spawn");
@@ -467,6 +491,19 @@ methodmap Ultrarasmus < CClotBody
 		Ultrarasmus npc = view_as<Ultrarasmus>(CClotBody(vecPos, vecAng, ULTRA_MODEL, "1.0", "15000000", ally, false, true, .CustomThreeDimensions = bounds));
 
 		int entity = npc.index;
+		//Lag compensation would otherwise shrink the hull to a small box at his feet on every shot
+		b_BoundingBoxVariant[entity] = BBV_DontAlter;
+		//He never moves, so build the hull the engine traces against once here
+		float mins[3], prescaled[3];
+		mins[0] = -bounds[0];
+		mins[1] = -bounds[1];
+		SetEntPropVector(entity, Prop_Data, "m_vecMaxsPreScaled", bounds);
+		SetEntPropVector(entity, Prop_Data, "m_vecMinsPreScaled", mins);
+		npc.UpdateCollisionBox();
+		prescaled = view_as<float>({1.0, 1.0, 2.0});
+		SetEntPropVector(entity, Prop_Data, "m_vecMaxsPreScaled", prescaled);
+		prescaled = view_as<float>({-1.0, -1.0, 0.0});
+		SetEntPropVector(entity, Prop_Data, "m_vecMinsPreScaled", prescaled);
 		i_NpcWeight[entity] = 999;
 		//Health bar above his head rather than at his feet
 		f_ExtraOffsetNpcHudAbove[entity] = ULTRA_HUD_HEIGHT;
@@ -476,8 +513,10 @@ methodmap Ultrarasmus < CClotBody
 		npc.m_bDissapearOnDeath = true;
 		npc.m_bThisNpcIsABoss = true;
 		b_thisNpcIsARaid[entity] = true;
+		//Stands under the arena, where the out of map check would keep spawn protection on forever
+		i_npcspawnprotection[entity] = NPC_SPAWNPROT_OFF;
 		b_NpcIgnoresTowerDefense[entity] = true;
-		npc.m_flMeleeArmor = 0.95;
+		npc.m_flMeleeArmor = ULTRA_MELEE_ARMOR;
 		npc.m_flRangedArmor = ULTRA_RANGED_ARMOR;
 
 		b_NoGravity[entity] = true;
@@ -585,6 +624,7 @@ static void Ultrarasmus_ResetAttacks(int entity, float delay)
 	f_UltraNextZap[entity] = gameTime + 6.0;
 	f_UltraNextBomb[entity] = gameTime + 4.0;
 	f_UltraNextLaser[entity] = gameTime + 12.0;
+	b_UltraLaserAlerted[entity] = false;
 	f_UltraNextProps[entity] = gameTime + 25.0;
 	f_UltraNextSkeletons[entity] = gameTime + 3.0;
 }
@@ -788,8 +828,15 @@ static void Ultrarasmus_ClotThink(int iNPC)
 		return;
 	}
 
+	if(!b_UltraLaserAlerted[iNPC] && f_UltraNextLaser[iNPC] - ULTRA_LASER_ALERT < gameTime)
+	{
+		b_UltraLaserAlerted[iNPC] = true;
+		EmitSoundToAll(ULTRA_LASER_ALERT_SOUND);
+	}
+
 	if(f_UltraNextLaser[iNPC] < gameTime)
 	{
+		b_UltraLaserAlerted[iNPC] = false;
 		Ultrarasmus_LaserStart(npc);
 		return;
 	}
@@ -972,7 +1019,7 @@ static void Ultrarasmus_Melee(Ultrarasmus npc)
 
 		float center[3];
 		WorldSpaceCenter(client, center);
-		SDKHooks_TakeDamage(client, entity, entity, MERASMUS_STAFF_DAMAGE * f_UltraScaling[entity], DMG_CLUB, -1, _, center);
+		SDKHooks_TakeDamage(client, entity, entity, ULTRA_STAFF_DAMAGE * f_UltraScaling[entity], DMG_CLUB, -1, _, center);
 		Custom_Knockback(entity, client, ULTRA_MELEE_KNOCKBACK, true);
 		hit = true;
 	}
@@ -1000,7 +1047,7 @@ static void Ultrarasmus_Zap(Ultrarasmus npc)
 		float end[3];
 		WorldSpaceCenter(client, end);
 		ShootLaser(entity, "merasmus_zap", start, end);
-		SDKHooks_TakeDamage(client, entity, entity, MERASMUS_ZAP_DAMAGE * f_UltraScaling[entity], DMG_BLAST, -1, _, end);
+		SDKHooks_TakeDamage(client, entity, entity, ULTRA_ZAP_DAMAGE * f_UltraScaling[entity], DMG_BLAST, -1, _, end);
 		NPC_Ignite(client, entity, MERASMUS_BURN_TIME, -1, MERASMUS_BURN_DAMAGE * f_UltraScaling[entity]);
 
 		float velocity[3];
@@ -1042,13 +1089,15 @@ static void Ultrarasmus_Bombs(Ultrarasmus npc)
 		spot[1] += GetRandomFloat(-200.0, 200.0);
 		spot[2] += 40.0;
 
-		//Off a ledge, straight at the player's height instead
-		float ground[3];
-		if(!Monoculus_FindGround(spot, ground) || ground[2] < spot[2] - 500.0)
-		{
-			ground = spot;
-			ground[2] -= 40.0;
-		}
+		//Only where someone can stand. The bridges' nav stays when they're gone, so the floor is checked too
+		CNavArea area = TheNavMesh.GetNearestNavArea(spot, true, 1000.0, false, false);
+		if(area == NULL_AREA)
+			continue;
+
+		float point[3], ground[3];
+		area.GetClosestPointOnArea(spot, point);
+		if(!Monoculus_FindGround(point, ground) || ground[2] < point[2] - 100.0)
+			continue;
 
 		int prop = CreateEntityByName("prop_dynamic_override");
 		if(!IsValidEntity(prop))
@@ -1110,8 +1159,36 @@ static Action Ultrarasmus_Timer_Bomb(Handle timer, DataPack pack)
 
 	RemoveEntity(prop);
 	end[2] += 10.0;
-	Merasmus_Explode(entity, end, MERASMUS_BOMB_DAMAGE * f_UltraScaling[entity], MERASMUS_VOLLEY_RADIUS);
+	Merasmus_Explode(entity, end, ULTRA_BOMB_DAMAGE * f_UltraScaling[entity], MERASMUS_VOLLEY_RADIUS);
+	Ultrarasmus_BombKnockback(end);
 	return Plugin_Stop;
+}
+
+//Throws players away from the blast, harder the closer they are. Upwards from below them, so it can be jumped with
+static void Ultrarasmus_BombKnockback(const float pos[3])
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || TeutonType[client] != TEUTON_NONE || dieingstate[client] != 0)
+			continue;
+
+		float center[3], push[3], velocity[3];
+		WorldSpaceCenter(client, center);
+		float distance = GetVectorDistance(pos, center);
+		if(distance > MERASMUS_VOLLEY_RADIUS || Monoculus_Blocked(pos, center))
+			continue;
+
+		float strength = ULTRA_BOMB_KNOCKBACK * (1.0 - 0.7 * distance / MERASMUS_VOLLEY_RADIUS);
+		SubtractVectors(center, pos, push);
+		NormalizeVector(push, push);
+		ScaleVector(push, strength);
+		//Enough to leave the ground
+		push[2] = fmax(push[2], strength * 0.4);
+
+		GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
+		AddVectors(velocity, push, velocity);
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
+	}
 }
 
 static void Ultrarasmus_Eyes(Ultrarasmus npc, float pos[3])
@@ -1142,7 +1219,7 @@ static void Ultrarasmus_LaserStart(Ultrarasmus npc)
 
 	f_UltraLaserAim[entity][2] = pos[2] + 30.0;
 	PrintCenterText(client, "Ultrarasmus is looking at you!");
-	EmitSoundToAll(ULTRA_LASER_SOUND);
+	f_UltraLaserSound[entity] = 0.0;
 }
 
 //Moves on to someone in sight, if there is anyone
@@ -1177,6 +1254,12 @@ static bool Ultrarasmus_Blocked(int entity, const float start[3], const float en
 	return blocked;
 }
 
+static void Ultrarasmus_LaserStop(int entity)
+{
+	i_UltraLaserTarget[entity] = 0;
+	StopCustomSound(entity, SNDCHAN_STATIC, g_RuinaLaserLoop[0]);
+}
+
 static void Ultrarasmus_LaserThink(Ultrarasmus npc)
 {
 	int entity = npc.index;
@@ -1185,7 +1268,7 @@ static void Ultrarasmus_LaserThink(Ultrarasmus npc)
 	int client = GetClientOfUserId(i_UltraLaserTarget[entity]);
 	if(!client || !Monoculus_ValidPlayer(client) || elapsed > ULTRA_LASER_WARNING + ULTRA_LASER_TIME)
 	{
-		i_UltraLaserTarget[entity] = 0;
+		Ultrarasmus_LaserStop(entity);
 		f_UltraNextLaser[entity] = gameTime + ULTRA_LASER_COOLDOWN;
 		return;
 	}
@@ -1197,25 +1280,31 @@ static void Ultrarasmus_LaserThink(Ultrarasmus npc)
 	//Kept up for as long as it lasts, other HUD text wipes a single one quickly
 	PrintCenterText(client, "Ultrarasmus is looking at you!");
 
-	float goal[3], direction[3];
+	float goal[3], direction[3], eyes[3], end[3];
 	GetClientAbsOrigin(client, goal);
 	goal[2] += 30.0;
-	SubtractVectors(goal, f_UltraLaserAim[entity], direction);
-	float remaining = GetVectorLength(direction);
-	float step = ULTRA_LASER_SPEED * 0.1;
-	if(remaining > step)
+	Ultrarasmus_Eyes(npc, eyes);
+
+	//Swings at a set rate, so it's as quick to follow near as far
+	float wanted[3], current[3];
+	SubtractVectors(goal, eyes, wanted);
+	SubtractVectors(f_UltraLaserAim[entity], eyes, current);
+	float range = NormalizeVector(wanted, wanted);
+	NormalizeVector(current, current);
+	float angle = ArcCosine(fmax(-1.0, fmin(1.0, GetVectorDotProduct(current, wanted))));
+	float step = DegToRad(ULTRA_LASER_TURN * 0.1);
+	if(angle > step)
 	{
-		NormalizeVector(direction, direction);
+		//Part of the way round, from the current direction towards theirs
+		float from = Sine(angle - step) / Sine(angle);
+		float to = Sine(step) / Sine(angle);
 		for(int a; a < 3; a++)
-			f_UltraLaserAim[entity][a] += direction[a] * step;
+			f_UltraLaserAim[entity][a] = eyes[a] + (current[a] * from + wanted[a] * to) * range;
 	}
 	else
 	{
 		f_UltraLaserAim[entity] = goal;
 	}
-
-	float eyes[3], end[3];
-	Ultrarasmus_Eyes(npc, eyes);
 
 	float chest[3];
 	WorldSpaceCenter(client, chest);
@@ -1244,7 +1333,20 @@ static void Ultrarasmus_LaserThink(Ultrarasmus npc)
 	if(!firing)
 		color[3] = 90;
 
-	float width = firing ? 10.0 : 2.0;
+	//The clip is shorter than the beam, so it's started again
+	if(firing && f_UltraLaserSound[entity] <= gameTime)
+	{
+		//Twice, as loud as the other raid lasers
+		if(!f_UltraLaserSound[entity])
+		{
+			EmitSoundToAll(ULTRA_LASER_FIRE_SOUND);
+			EmitSoundToAll(ULTRA_LASER_FIRE_SOUND);
+		}
+		f_UltraLaserSound[entity] = gameTime + 2.25;
+		EmitCustomToAll(g_RuinaLaserLoop[0], entity, SNDCHAN_STATIC, SNDLEVEL_RAIDSIREN, _, RAIDBOSSBOSS_ZOMBIE_VOLUME);
+	}
+
+	float width = firing ? 30.0 : 6.0;
 	//One out of each eye, both meeting at the same spot. The hit check stays on the line between them
 	static const char EyeNames[][] = {"righteye", "lefteye"};
 	for(int i; i < sizeof(EyeNames); i++)
@@ -1275,7 +1377,10 @@ static void Ultrarasmus_LaserThink(Ultrarasmus npc)
 			closest[a] = eyes[a] + line[a] * along;
 
 		if(GetVectorDistance(center, closest) < ULTRA_LASER_WIDTH)
+		{
 			SDKHooks_TakeDamage(victim, entity, entity, ULTRA_LASER_DAMAGE * f_UltraScaling[entity], DMG_PLASMA, -1, _, center);
+			Elemental_AddChaosDamage(victim, entity, RoundToNearest(ULTRA_LASER_DAMAGE * ULTRA_LASER_CHAOS * f_UltraScaling[entity]), _, true);
+		}
 	}
 }
 
@@ -1288,10 +1393,12 @@ static void Ultrarasmus_Skeletons(Ultrarasmus npc)
 	f_UltraNextSkeletons[entity] = GetGameTime() + ULTRA_SKELETON_COOLDOWN;
 
 	int alive;
+	int car_id = NPC_GetByPlugin("npc_skeleton_bumper");
+	int cursed_id = NPC_GetByPlugin("npc_skeleton_cursed");
 	for(int i; i < i_MaxcountNpcTotal; i++)
 	{
 		int other = EntRefToEntIndexFast(i_ObjectsNpcsTotal[i]);
-		if(IsValidEntity(other) && !b_NpcHasDied[other] && i_NpcInternalId[other] == i_UltraSkeletonId)
+		if(IsValidEntity(other) && !b_NpcHasDied[other] && (i_NpcInternalId[other] == i_UltraSkeletonId || i_NpcInternalId[other] == car_id || i_NpcInternalId[other] == cursed_id))
 			alive++;
 	}
 
@@ -1302,19 +1409,34 @@ static void Ultrarasmus_Skeletons(Ultrarasmus npc)
 
 	float pos[3], ang[3];
 	int health = ReturnEntityMaxHealth(entity) / ULTRA_SKELETON_HEALTH;
+	bool car = GetRandomFloat(0.0, 1.0) < ULTRA_CAR_CHANCE;
 	for(int i; i < ULTRA_SKELETON_WAVE && alive < cap; i++)
 	{
 		//Out of the map's usual blue spawns
 		if(!Spawns_GetNextPos(pos, ang))
 			break;
 
-		int skeleton = NPC_CreateByName("npc_ultrarasmus_skeleton", -1, pos, ang, GetTeam(entity));
+		bool duck = car && GetRandomFloat(0.0, 1.0) < ULTRA_DUCK_CHANCE;
+		bool cursed = !car && GetRandomFloat(0.0, 1.0) < ULTRA_CURSED_CHANCE;
+		int skeleton = NPC_CreateByName(car ? "npc_skeleton_bumper" : (cursed ? "npc_skeleton_cursed" : "npc_ultrarasmus_skeleton"), -1, pos, ang, GetTeam(entity), duck ? "duck" : "");
 		if(skeleton == -1)
 			continue;
 
-		SetEntProp(skeleton, Prop_Data, "m_iHealth", health);
-		SetEntProp(skeleton, Prop_Data, "m_iMaxHealth", health);
+		int life = health;
 		fl_Extra_Damage[skeleton] = f_UltraScaling[entity];
+		if(cursed)
+			fl_Extra_Damage[skeleton] *= ULTRA_CURSED_DAMAGE;
+
+		if(car)
+		{
+			car = false;
+			life = RoundToNearest(float(health) * (duck ? ULTRA_DUCK_HEALTH : ULTRA_CAR_HEALTH));
+			fl_Extra_Damage[skeleton] *= ULTRA_CAR_DAMAGE;
+			view_as<CClotBody>(skeleton).m_iWearable2 = view_as<CClotBody>(skeleton).EquipItem("head", ULTRA_SKELETON_HAT);
+		}
+
+		SetEntProp(skeleton, Prop_Data, "m_iHealth", life);
+		SetEntProp(skeleton, Prop_Data, "m_iMaxHealth", life);
 		NpcAddedToZombiesLeftCurrently(skeleton, true);
 		alive++;
 	}
@@ -1445,8 +1567,9 @@ static void Ultrarasmus_Bridges(Ultrarasmus npc)
 	bool stunned = f_UltraStunEnd[entity] != 0.0;
 	f_UltraBridgeOff[entity] = GetGameTime() + ULTRA_BRIDGE_TIME;
 	f_UltraStunEnd[entity] = GetGameTime() + ULTRA_STUN_TIME;
-	i_UltraLaserTarget[entity] = 0;
+	Ultrarasmus_LaserStop(entity);
 	npc.m_flRangedArmor = ULTRA_RANGED_MELEEPHASE;
+	npc.m_flMeleeArmor = 1.0;
 
 	if(stunned)
 		return;
@@ -1471,6 +1594,7 @@ static void Ultrarasmus_StunThink(Ultrarasmus npc)
 
 	f_UltraStunEnd[entity] = 0.0;
 	npc.m_flRangedArmor = ULTRA_RANGED_ARMOR;
+	npc.m_flMeleeArmor = ULTRA_MELEE_ARMOR;
 
 	int activity = npc.LookupActivity("ACT_MP_STAND_MELEE");
 	if(activity > 0)
@@ -1481,6 +1605,7 @@ static void Ultrarasmus_StunThink(Ultrarasmus npc)
 	f_UltraNextZap[entity] = fmax(f_UltraNextZap[entity], gameTime + 2.0);
 	f_UltraNextBomb[entity] = fmax(f_UltraNextBomb[entity], gameTime + 2.0);
 	f_UltraNextLaser[entity] = fmax(f_UltraNextLaser[entity], gameTime + 5.0);
+	b_UltraLaserAlerted[entity] = false;
 }
 
 //Watches over the bosses he summoned
@@ -1553,7 +1678,7 @@ static bool Ultrarasmus_PhaseThink(Ultrarasmus npc)
 
 	i_UltraPhase[entity]++;
 	i_UltraSummoning[entity] = i_UltraPhase[entity];
-	i_UltraLaserTarget[entity] = 0;
+	Ultrarasmus_LaserStop(entity);
 	f_UltraSummonEnd[entity] = GetGameTime() + ULTRA_SUMMON_TIME;
 	b_NpcIsInvulnerable[entity] = true;
 
@@ -1681,6 +1806,7 @@ static void Ultrarasmus_Defeat(int ref)
 
 static void Ultrarasmus_NPCDeath(int entity)
 {
+	Ultrarasmus_LaserStop(entity);
 	Ultrarasmus npc = view_as<Ultrarasmus>(entity);
 	Ultrarasmus_RemoveRiser(entity);
 	float pos[3];
@@ -1697,8 +1823,19 @@ static void Ultrarasmus_NPCDeath(int entity)
 	for(int i; i < i_MaxcountNpcTotal; i++)
 	{
 		int other = EntRefToEntIndexFast(i_ObjectsNpcsTotal[i]);
-		if(IsValidEntity(other) && !b_NpcHasDied[other] && i_NpcInternalId[other] == i_UltraSkeletonId)
+		if(IsValidEntity(other) && !b_NpcHasDied[other] && (i_NpcInternalId[other] == i_UltraSkeletonId || i_NpcInternalId[other] == NPC_GetByPlugin("npc_skeleton_cursed")))
 			SmiteNpcToDeath(other);
+	}
+	//The cars too, without their dropped bomb hurting anyone
+	int car_id = NPC_GetByPlugin("npc_skeleton_bumper");
+	for(int i; i < i_MaxcountNpcTotal; i++)
+	{
+		int other = EntRefToEntIndexFast(i_ObjectsNpcsTotal[i]);
+		if(IsValidEntity(other) && !b_NpcHasDied[other] && i_NpcInternalId[other] == car_id)
+		{
+			fl_Extra_Damage[other] = 0.0;
+			SmiteNpcToDeath(other);
+		}
 	}
 	Merasmus_RemoveProps(entity);
 
@@ -1721,10 +1858,16 @@ methodmap UltraSkeleton < CClotBody
 	{
 		UltraSkeleton npc = view_as<UltraSkeleton>(CClotBody(vecPos, vecAng, ULTRA_SKELETON_MODEL, "1.0", "1000", ally, false));
 
+		//Neutral skin, tinted green to tell them apart from the wave skeletons
+		SetEntProp(npc.index, Prop_Send, "m_nSkin", 2);
+		SetEntityRenderColor(npc.index, 125, 255, 125, 255);
+
 		npc.m_iBleedType = BLEEDTYPE_SKELETON;
+		ApplyStatusEffect(npc.index, npc.index, "Thick Blood", 999999.0);	//Immune to bleed
 		npc.m_iStepNoiseType = STEPSOUND_NORMAL;
 		npc.m_iNpcStepVariation = STEPTYPE_NORMAL;
 		npc.m_bDissapearOnDeath = true;
+		npc.m_iWearable1 = npc.EquipItem("head", ULTRA_SKELETON_HAT);
 
 		func_NPCDeath[npc.index] = view_as<Function>(UltraSkeleton_NPCDeath);
 		func_NPCOnTakeDamage[npc.index] = INVALID_FUNCTION;
@@ -1802,5 +1945,9 @@ static void UltraSkeleton_ClotThink(int iNPC)
 
 static void UltraSkeleton_NPCDeath(int entity)
 {
+	CClotBody npc = view_as<CClotBody>(entity);
+	if(IsValidEntity(npc.m_iWearable1))
+		RemoveEntity(npc.m_iWearable1);
+
 	EmitSoundToAll(ULTRA_SKELETON_SOUND, entity);
 }

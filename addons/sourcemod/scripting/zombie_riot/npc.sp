@@ -168,6 +168,20 @@ void NPC_ConfigSetup()
 	CombineOverlord_OnMapStart_NPC();
 	
 	Scout_OnMapStart_NPC();
+	Conjurer_OnMapStart_NPC();
+	Warlock_OnMapStart_NPC();
+	Hexer_OnMapStart_NPC();
+	Acolyte_OnMapStart_NPC();
+	Skeleton_OnMapStart_NPC();
+	PumpkinPyro_OnMapStart_NPC();
+	PumpkinDemo_OnMapStart_NPC();
+	PumpkinKnight_OnMapStart_NPC();
+	Pumpkinhead_OnMapStart_NPC();
+	EyeZombies_OnMapStart_NPC();
+	EyeTrapper_OnMapStart_NPC();
+	EyeSkeleton_OnMapStart_NPC();
+	BombZombies_OnMapStart_NPC();
+	LostSpirit_OnMapStart_NPC();
 	Engineer_OnMapStart_NPC();
 	Heavy_OnMapStart_NPC();
 	FlyingArmor_OnMapStart_NPC();
@@ -1796,6 +1810,22 @@ Action NpcSpecificOnTakeDamage(int victim, int &attacker, int &inflictor, float 
 #include "npc/normal/npc_combine_soldier_collos_swordsman.sp"
 #include "npc/normal/npc_combine_soldier_overlord.sp"
 #include "npc/normal/npc_zombie_scout_grave.sp"
+#include "npc/halloween/npc_wizard_common.sp"
+#include "npc/halloween/npc_wizard_conjurer.sp"
+#include "npc/halloween/npc_wizard_warlock.sp"
+#include "npc/halloween/npc_wizard_hexer.sp"
+#include "npc/halloween/npc_wizard_acolyte.sp"
+#include "npc/halloween/npc_pumpkin_common.sp"
+#include "npc/halloween/npc_skeleton.sp"
+#include "npc/halloween/npc_pumpkin_pyro.sp"
+#include "npc/halloween/npc_pumpkin_demo.sp"
+#include "npc/halloween/npc_pumpkin_knight.sp"
+#include "npc/halloween/npc_pumpkinhead.sp"
+#include "npc/halloween/npc_eye_zombies.sp"
+#include "npc/halloween/npc_eye_trapper.sp"
+#include "npc/halloween/npc_eye_skeleton.sp"
+#include "npc/halloween/npc_lost_spirit.sp"
+#include "npc/halloween/npc_bomb_zombies.sp"
 #include "npc/normal/npc_zombie_engineer_grave.sp"
 #include "npc/normal/npc_zombie_heavy_grave.sp"
 #include "npc/normal/npc_flying_armor.sp"

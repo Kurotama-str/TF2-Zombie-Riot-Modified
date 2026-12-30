@@ -20,15 +20,15 @@
 #define BOMBI_LINE_COOLDOWN		20.0
 
 //All damage is times the Merasmus scaling
-#define BOMBI_SMALL_DAMAGE		25.0	//Direct hit
-#define BOMBI_SMALL_SPLASH		10.0
+#define BOMBI_SMALL_DAMAGE		30.0	//Direct hit
+#define BOMBI_SMALL_SPLASH		12.0
 #define BOMBI_SMALL_RADIUS		146.0
 #define BOMBI_SMALL_RANGE		500.0
 #define BOMBI_SMALL_COOLDOWN	2.0
 #define BOMBI_SMALL_SPEED		800.0
 #define BOMBI_SMALL_FUSE		2.0
 
-#define BOMBI_LOB_DAMAGE		18.0
+#define BOMBI_LOB_DAMAGE		21.6
 #define BOMBI_LOB_RADIUS		300.0
 #define BOMBI_LOB_FALLOFF		0.2		//Lost at the very edge
 #define BOMBI_LOB_COOLDOWN		8.0
@@ -36,7 +36,7 @@
 #define BOMBI_LOB_WARNING		1.0
 #define BOMBI_LOB_ARC			350.0
 
-#define BOMBI_MISSILE_DAMAGE	35.0
+#define BOMBI_MISSILE_DAMAGE	42.0
 #define BOMBI_MISSILE_RADIUS	200.0
 #define BOMBI_MISSILE_TIME		5.0
 #define BOMBI_MISSILE_WARNING	2.0
@@ -90,6 +90,7 @@ static float f_BombiNextVolley[MAXENTITIES];
 static float f_BombiBarrageEnd[MAXENTITIES];
 static float f_BombiNextSmall[MAXENTITIES];
 static float f_BombiNextLob[MAXENTITIES];
+static float f_BombiNextRing[MAXENTITIES];
 static float f_BombiCharge[MAXENTITIES];
 static float f_BombiLastTeleport[MAXENTITIES];
 static float f_BombiLastThink[MAXENTITIES];
@@ -839,6 +840,8 @@ static void Bombinomicon_Launch(int entity, const float start[3], const float en
 		SetEntityRenderColor(prop, g_BombiColors[type][0], g_BombiColors[type][1], g_BombiColors[type][2], 255);
 	}
 
+	f_BombiNextRing[prop] = 0.0;
+
 	float angles[3];
 	MakeVectorFromPoints(start, end, angles);
 	GetVectorAngles(angles, angles);
@@ -853,8 +856,8 @@ static void Bombinomicon_Launch(int entity, const float start[3], const float en
 	}
 	TeleportEntity(prop, from, angles, NULL_VECTOR);
 
-	DataPack pack;
-	CreateDataTimer(0.05, Bombinomicon_Timer_Flight, pack, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+	//Moved every frame, timers are too coarse for a smooth flight
+	DataPack pack = new DataPack();
 	pack.WriteCell(EntIndexToEntRef(entity));
 	pack.WriteCell(EntIndexToEntRef(prop));
 	pack.WriteFloatArray(from, 3);
@@ -865,9 +868,10 @@ static void Bombinomicon_Launch(int entity, const float start[3], const float en
 	pack.WriteFloat(arc);
 	pack.WriteCell(type);
 	pack.WriteCell(missile);
+	RequestFrame(Bombinomicon_Frame_Flight, pack);
 }
 
-static Action Bombinomicon_Timer_Flight(Handle timer, DataPack pack)
+static void Bombinomicon_Frame_Flight(DataPack pack)
 {
 	pack.Reset();
 	int entity = EntRefToEntIndex(pack.ReadCell());
@@ -883,12 +887,16 @@ static Action Bombinomicon_Timer_Flight(Handle timer, DataPack pack)
 	bool missile = pack.ReadCell();
 
 	if(!IsValidEntity(prop))
-		return Plugin_Stop;
+	{
+		delete pack;
+		return;
+	}
 
 	if(!IsValidEntity(entity) || b_NpcHasDied[entity])
 	{
 		RemoveEntity(prop);
-		return Plugin_Stop;
+		delete pack;
+		return;
 	}
 
 	float elapsed = GetGameTime() - began;
@@ -902,19 +910,23 @@ static Action Bombinomicon_Timer_Flight(Handle timer, DataPack pack)
 		pos[2] += arc * 4.0 * ratio * (1.0 - ratio);
 		TeleportEntity(prop, pos, NULL_VECTOR, NULL_VECTOR);
 
-		if(flight - elapsed <= warning)
+		//The ring is redrawn at the old timer's pace, not every frame
+		if(flight - elapsed <= warning && f_BombiNextRing[prop] <= GetGameTime())
+		{
+			f_BombiNextRing[prop] = GetGameTime() + 0.1;
 			Bombinomicon_Ring(end, missile ? BOMBI_MISSILE_RADIUS : BOMBI_LOB_RADIUS, g_BombiColors[type]);
+		}
 
-		return Plugin_Continue;
+		RequestFrame(Bombinomicon_Frame_Flight, pack);
+		return;
 	}
 
+	delete pack;
 	RemoveEntity(prop);
 	if(missile)
 		Bombinomicon_Blast(entity, end, BOMBI_MISSILE_DAMAGE * f_BombiScaling[entity] * g_BombiBlast[type], BOMBI_MISSILE_RADIUS, BOMBI_LOB_FALLOFF, _, _, type);
 	else
 		Bombinomicon_Blast(entity, end, BOMBI_LOB_DAMAGE * f_BombiScaling[entity], BOMBI_LOB_RADIUS, BOMBI_LOB_FALLOFF);
-
-	return Plugin_Stop;
 }
 
 //The lowest arc that goes over everything in the way, else the usual one

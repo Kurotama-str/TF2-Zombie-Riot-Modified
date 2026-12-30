@@ -2872,7 +2872,7 @@ public void OnEntityCreated(int entity, const char[] classname)
 			RemoveEntity(entity);
 		}
 #endif
-		else if(!StrContains(classname, "func_brush"))
+		else if(!StrContains(classname, "func_brush") || !StrContains(classname, "func_rotating"))
 		{
 			b_is_a_brush[entity] = true;
 		}

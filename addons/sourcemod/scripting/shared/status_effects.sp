@@ -1177,7 +1177,7 @@ stock bool WasAlreadyExplainedToClient(int client, const char[] name)
 void ExplainBuffToClient(int client, StatusEffect Apply_MasterStatusEffect, bool AppliedOntoOthers = false, int index = -1, bool IgnoreCooldown = false)
 {
 	//Bad client
-	if(client <= 0 && client > MaxClients)
+	if(client <= 0 || client > MaxClients)
 		return;
 	//Debuff has no icon, so we dont care.
 	if(!Apply_MasterStatusEffect.HudDisplay[0])
@@ -1204,6 +1204,12 @@ void ExplainBuffToClient(int client, StatusEffect Apply_MasterStatusEffect, bool
  	char buffer[400];
 	DisplayBuffHintToClient[client][index] = true;
 	FormatEx(buffer, sizeof(buffer), "%s Desc", Apply_MasterStatusEffect.BuffName);
+	//Temporary text until it has translations
+	if(StrEqual(Apply_MasterStatusEffect.BuffName, "Helljump"))
+	{
+		CPrintToChat(client, "%s - Helljump\n{green}Lowers gravity and lets you jump higher.\n{crimson}You take more ranged damage.", Apply_MasterStatusEffect.HudDisplay);
+		return;
+	}
 	if(!TranslationPhraseExists(buffer))
 		return;
 	char DisplayToChat[255];
@@ -4440,6 +4446,25 @@ float UberLogicInternal()
 		return 0.1;
 	}
 }
+//10% more ranged damage taken with up to 4 players, up to 25% from 12
+float Helljump_DamageTaken(int attacker, int victim, StatusEffect Apply_MasterStatusEffect, E_StatusEffect Apply_StatusEffect, int damagetype, float &damage)
+{
+	if(damagetype & DMG_CLUB)
+		return 1.0;
+
+#if defined ZR
+	float ratio = (ZRStocks_PlayerScalingDynamic() - 4.0) / 8.0;
+#else
+	float ratio = 0.0;
+#endif
+	if(ratio < 0.0)
+		ratio = 0.0;
+	else if(ratio > 1.0)
+		ratio = 1.0;
+
+	return 1.1 + 0.15 * ratio;
+}
+
 float AdaptiveMedigun_MeleeFunc(int attacker, int victim, StatusEffect Apply_MasterStatusEffect, E_StatusEffect Apply_StatusEffect, int damagetype)
 {
 	if(damagetype & (DMG_CLUB)) // if its melee
@@ -4572,6 +4597,26 @@ void StatusEffects_FallenWarrior()
 	data.JumpBoostModifPlayer		= 1.5;
 	
 	data.AttackspeedBuff			= 0.0;
+	data.Slot						= 0; //0 means ignored
+	data.SlotPriority				= 0; //if its higher, then the lower version is entirely ignored.
+	StatusEffect_AddGlobal(data);
+	data.Blank();
+
+
+	//The rift without its slowdown, and a higher jump, at the cost of ranged weakness
+	strcopy(data.BuffName, sizeof(data.BuffName), "Helljump");
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "⇑");
+	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), ""); //dont display above head, so empty
+	//-1.0 means unused
+	data.DamageTakenMulti 			= 1.0; //Unused past not being -1.0, see the function
+	data.DamageDealMulti			= -1.0;
+	data.MovementspeedModif			= -1.0;
+	data.Positive 					= true;
+	data.ShouldScaleWithPlayerCount = false;
+	data.OnBuffStarted				= UnstableUmbralRift_StartOnce;
+	data.OnBuffEndOrDeleted			= UnstableUmbralRift_End;
+	data.JumpBoostModifPlayer		= 1.7;
+	data.OnTakeDamage_TakenFunc 	= Helljump_DamageTaken;
 	data.Slot						= 0; //0 means ignored
 	data.SlotPriority				= 0; //if its higher, then the lower version is entirely ignored.
 	StatusEffect_AddGlobal(data);

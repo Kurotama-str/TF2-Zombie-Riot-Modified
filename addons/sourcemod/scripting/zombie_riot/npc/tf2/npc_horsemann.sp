@@ -21,6 +21,8 @@
 #define HORSEMANN_RISE_TIME			4.0
 #define HORSEMANN_RISE_DEPTH		160.0
 #define HORSEMANN_AXE_DAMAGE		57.2
+#define HORSEMANN_AXE_BLEED			0.1		//Of the hit, every 0.5s
+#define HORSEMANN_AXE_BLEED_TICKS	8
 #define HORSEMANN_AXE_COOLDOWN		1.2
 #define HORSEMANN_IT_BONUS			1.0		//Extra true damage on IT, fraction of the axe hit
 #define HORSEMANN_IT_TIME			12.0
@@ -30,7 +32,7 @@
 #define HORSEMANN_BOO_COOLDOWN		22.0
 #define HORSEMANN_BOO_WINDUP		1.1
 #define HORSEMANN_BOO_RADIUS		450.0
-#define HORSEMANN_BOO_STUN			3.0
+#define HORSEMANN_BOO_STUN			4.0
 #define HORSEMANN_BOO_RESIST		0.5		//Damage taken while winding up
 #define HORSEMANN_ABILITY_GAP		4.0		//Between a teleport and a boo, or the end of IT and a teleport
 #define HORSEMANN_PUMPKIN_COUNT		4
@@ -39,7 +41,7 @@
 #define HORSEMANN_PUMPKIN_FUSE		2.0
 #define HORSEMANN_FIRE_TIME			2.0		//Burning area left by a pumpkin
 #define HORSEMANN_FIRE_DAMAGE		1.0		//Same as Vincent's oil, per tick and per burn tick
-#define HORSEMANN_PUMPKIN_DAMAGE	80.0
+#define HORSEMANN_PUMPKIN_DAMAGE	120.0
 #define HORSEMANN_PUMPKIN_RADIUS	250.0
 #define HORSEMANN_PUMPKIN_SPREAD	400.0
 
@@ -72,7 +74,7 @@ static float f_HorsemannGround[MAXENTITIES][3];
 void Horsemann_OnMapStart_NPC()
 {
 	NPCData data;
-	strcopy(data.Name, sizeof(data.Name), "Horsemann");
+	strcopy(data.Name, sizeof(data.Name), "Headless Horseless Horsemann");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_horsemann");
 	strcopy(data.Icon, sizeof(data.Icon), "demoknight");
 	data.IconCustom = false;
@@ -318,6 +320,16 @@ methodmap Horsemann < CClotBody
 
 		EmitSoundToAll(HORSEMANN_SPAWN_SOUND);
 		EmitSoundToAll(HORSEMANN_RUMBLE_SOUND);
+
+		//The wave music makes way for the jingle, and comes back after
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(IsClientInGame(client))
+			{
+				Music_Stop_All(client);
+				SetMusicTimer(client, GetTime() + 10);
+			}
+		}
 
 		return npc;
 	}
@@ -932,6 +944,7 @@ static void Horsemann_AxeHit(Horsemann npc, float vecTarget[3])
 		float damage = HORSEMANN_AXE_DAMAGE * f_HorsemannScaling[npc.index];
 		SDKHooks_TakeDamage(target, npc.index, npc.index, damage, DMG_CLUB, -1, _, vecHit);
 		Custom_Knockback(npc.index, target, 500.0, true);
+		StartBleedingTimer(target, npc.index, damage * HORSEMANN_AXE_BLEED, HORSEMANN_AXE_BLEED_TICKS, -1, DMG_SLASH);
 		hit = true;
 
 		if(it && target == it)

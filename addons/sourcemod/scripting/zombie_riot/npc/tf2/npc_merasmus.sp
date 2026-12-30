@@ -20,8 +20,8 @@
 #define MERASMUS_W30_CASH			39650.0
 #define MERASMUS_W40_CASH			85900.0
 #define MERASMUS_FREEPLAY_CASH		3250.0	//Freeplay wave payout: 2700 plus full time bonus
-#define MERASMUS_STAFF_DAMAGE		30.0
-#define MERASMUS_ZAP_DAMAGE			12.0
+#define MERASMUS_STAFF_DAMAGE		36.0
+#define MERASMUS_ZAP_DAMAGE			14.4
 #define MERASMUS_ZAP_RANGE			600.0
 #define MERASMUS_BURN_DAMAGE		0.5
 #define MERASMUS_BURN_TIME			5.0
@@ -31,6 +31,7 @@
 #define MERASMUS_BOMB_FUSE			3.0
 #define MERASMUS_VOLLEY_COUNT		6
 #define MERASMUS_VOLLEY_COOLDOWN	5.0
+#define MERASMUS_BOMB_FLIGHT		1.2		//Roughly, to where it first lands
 #define MERASMUS_BURST_DAMAGE		0.05	//Of max health, within 1 second
 #define MERASMUS_BURST_SAMPLES		12
 #define MERASMUS_HIDDEN_HEAL		0.01	//Of max health, per second
@@ -66,7 +67,7 @@ static const char g_PropModels[][] =
 	"models/props_farm/welding_machine01.mdl",
 	"models/props_manor/grandfather_clock_01.mdl",
 	"models/props_manor/chair_01.mdl",
-	"models/props_2fort/miningcrate001.mdl",
+	"models/props_halloween/tombstone_02.mdl",
 	"models/props_2fort/oildrum.mdl",
 	"models/props_gameplay/resupply_locker.mdl",
 	"models/props_lakeside/wood_crate_01.mdl"
@@ -317,6 +318,26 @@ static bool Merasmus_DataWave(const char[] data, float &wave)
 	return wave > 0.0;
 }
 
+//Data "pos0,0,0" picks where he appears, else where he was spawned
+static void Merasmus_ReadPos(const char[] data, float pos[3])
+{
+	char buffers[4][64];
+	int count = ExplodeString(data, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(StrContains(buffers[i], "pos"))
+			continue;
+
+		ReplaceString(buffers[i], sizeof(buffers[]), "pos", "");
+		char coords[3][16];
+		if(ExplodeString(buffers[i], ",", coords, sizeof(coords), sizeof(coords[])) != 3)
+			continue;
+
+		for(int a; a < 3; a++)
+			pos[a] = StringToFloat(coords[a]);
+	}
+}
+
 //Data: "sc40" for waveset scaling, "bombi" brings the book, "bombi0,0,0" also places it
 static void Merasmus_ReadData(int entity, const char[] data)
 {
@@ -421,6 +442,7 @@ methodmap Merasmus < CClotBody
 		char health[16];
 		IntToString(Merasmus_Health(wave, waveset), health, sizeof(health));
 
+		Merasmus_ReadPos(data, vecPos);
 		Merasmus npc = view_as<Merasmus>(CClotBody(vecPos, vecAng, MERASMUS_MODEL, "1.0", health, ally, false, true));
 
 		i_NpcWeight[npc.index] = 4;
@@ -485,7 +507,7 @@ methodmap Merasmus < CClotBody
 		npc.m_flNextMeleeAttack = 0.0;
 		npc.m_flNextRangedAttack = GetGameTime(npc.index) + 5.0;
 		npc.m_flNextRangedSpecialAttack = GetGameTime(npc.index) + 8.0;
-		npc.m_flNextChargeSpecialAttack = GetGameTime(npc.index) + 10.0;
+		npc.m_flNextChargeSpecialAttack = GetGameTime(npc.index) + (b_MerasmusDuo[npc.index] ? 16.0 : 10.0);
 		npc.m_flRangedSpecialDelay = GetGameTime(npc.index) + 20.0;
 		npc.StartPathing();
 
@@ -657,6 +679,25 @@ static void Merasmus_VolleyThink(Merasmus npc)
 	Merasmus_BombVolley(npc);
 }
 
+//Whether there's still floor past where a bomb lands, for it to bounce on to
+static bool Merasmus_BombCanRoll(const float origin[3], const float landing[3])
+{
+	float direction[3], pos[3], ground[3];
+	SubtractVectors(landing, origin, direction);
+	direction[2] = 0.0;
+	NormalizeVector(direction, direction);
+
+	for(float reach = 100.0; reach <= 300.0; reach += 100.0)
+	{
+		pos = landing;
+		pos[0] += direction[0] * reach;
+		pos[1] += direction[1] * reach;
+		if(!Monoculus_FindGround(pos, ground) || ground[2] < landing[2] - 150.0)
+			return false;
+	}
+	return true;
+}
+
 static void Merasmus_BombVolley(Merasmus npc)
 {
 	npc.AddGesture("ACT_MP_ATTACK_STAND_ITEM1");
@@ -669,17 +710,37 @@ static void Merasmus_BombVolley(Merasmus npc)
 	float yaw = GetRandomFloat(0.0, 360.0);
 	for(int i; i < MERASMUS_VOLLEY_COUNT; i++)
 	{
+		//Aimed to first land on ground someone can stand on, then bounces freely
+		float spot[3], point[3], ground[3];
+		bool found;
+		for(int attempt; attempt < 8 && !found; attempt++)
+		{
+			float angle = DegToRad(yaw + (360.0 / MERASMUS_VOLLEY_COUNT) * i + GetRandomFloat(-25.0, 25.0));
+			float reach = GetRandomFloat(180.0, 540.0);
+			spot = origin;
+			spot[0] += Cosine(angle) * reach;
+			spot[1] += Sine(angle) * reach;
+
+			CNavArea area = TheNavMesh.GetNearestNavArea(spot, true, 1000.0, false, false);
+			if(area == NULL_AREA)
+				continue;
+
+			area.GetClosestPointOnArea(spot, point);
+			found = Monoculus_FindGround(point, ground) && ground[2] >= point[2] - 100.0 && Merasmus_BombCanRoll(origin, ground);
+		}
+
+		if(!found)
+			continue;
+
 		//Damage this high makes the pipe skip its own explosion
 		int bomb = npc.FireGrenade(origin, 300.0, 9999999.0, MERASMUS_BOMB_MODEL);
 		if(bomb == -1)
 			continue;
 
-		float angle = DegToRad(yaw + (360.0 / MERASMUS_VOLLEY_COUNT) * i);
-		float speed = GetRandomFloat(150.0, 450.0);
 		float velocity[3];
-		velocity[0] = Cosine(angle) * speed;
-		velocity[1] = Sine(angle) * speed;
-		velocity[2] = GetRandomFloat(250.0, 450.0);
+		velocity[0] = (ground[0] - origin[0]) / MERASMUS_BOMB_FLIGHT;
+		velocity[1] = (ground[1] - origin[1]) / MERASMUS_BOMB_FLIGHT;
+		velocity[2] = (ground[2] - origin[2] + 400.0 * MERASMUS_BOMB_FLIGHT * MERASMUS_BOMB_FLIGHT) / MERASMUS_BOMB_FLIGHT;
 		TeleportEntity(bomb, origin, NULL_VECTOR, velocity);
 
 		DataPack pack;
@@ -1283,7 +1344,10 @@ static void MerasmusProp_NPCDeath(int entity)
 
 public Action Command_StealMerasmoney(int client, int args)
 {
-	if(!Waves_Started())
+	//A fight on the last wave can cost the team its victory rewards
+	bool lastWave = !Rogue_Mode() && !Construction_Mode() && !Dungeon_Mode() && Waves_GetRoundScale() == Waves_GetMaxRound(true) - 1;
+
+	if(!Waves_Started() || lastWave)
 	{
 		ReplyToCommand(client, "[SM] Merasmus' wallet couldn't be found.");
 		PrintToChatAll("Merasmus' wallet couldn't be found.");

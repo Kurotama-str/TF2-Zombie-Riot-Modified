@@ -154,12 +154,12 @@ methodmap ObjectSentrygun < ObjectGeneric
 		SDKHook(npc.index, SDKHook_ThinkPost, ObjBaseThinkPostSentry);
 		i_PlayerToCustomBuilding[client] = EntIndexToEntRef(npc.index);
 
-		CreateTimer(0.3, Timer_SentryThink, EntIndexToEntRef(npc.index), TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		Sentry_ModelAppliance[npc.index] = 0;
 		Sentry_ModelApplianceCollisionBox[npc.index] = 0;
 
 		if(IsValidClient(client))
 		{
+			CreateTimer(0.3, Timer_SentryThink, EntIndexToEntRef(npc.index), TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 			CreateTimer(0.1, Timer_SentryOverheat, i_PlayerToCustomBuilding[client], TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		}
 
