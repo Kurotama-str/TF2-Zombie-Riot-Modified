@@ -1010,7 +1010,10 @@ static void MerasmusProp_NPCDeath(int entity)
 
 public Action Command_StealMerasmoney(int client, int args)
 {
-	if(!Waves_Started())
+	//A fight on the last wave can cost the team its victory rewards
+	bool lastWave = !Rogue_Mode() && !Construction_Mode() && !Dungeon_Mode() && Waves_GetRoundScale() == Waves_GetMaxRound(true) - 1;
+
+	if(!Waves_Started() || lastWave)
 	{
 		ReplyToCommand(client, "[SM] Merasmus' wallet couldn't be found.");
 		PrintToChatAll("Merasmus' wallet couldn't be found.");
