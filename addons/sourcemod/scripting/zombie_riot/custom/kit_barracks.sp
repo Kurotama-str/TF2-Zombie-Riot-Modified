@@ -13,6 +13,7 @@ static int ResourceGen[MAXPLAYERS];							// Resource generation for Barracks
 static int FloorCiv[MAXPLAYERS];							// Faction whose floor (sea/creep) effects are pending or active
 static float FloorCivTime[MAXPLAYERS];						// When those effects start working
 static float FloorCivCheck[MAXPLAYERS];
+static bool FloorTinted[MAXPLAYERS];
 static int CivType[MAXPLAYERS];								// What civ is the player using, lms check and used for special buffs to barracks
 static int ShotgunHeal_Targets[MAXPLAYERS];					// How many targets will the shotgun aoe heal (Npcs)
 static float ShotgunHeal[MAXPLAYERS];						// How much is the shotgun healing
@@ -120,6 +121,7 @@ static Action Timer_Barracks(Handle timer, DataPack pack)
 		return Plugin_Stop;
 	}
 	BarracksFloor_Track(client);
+	BarracksFloor_Tint(client);
 	if(i_ClientHasCustomGearEquipped[client] != CUSTOMGEAR_NONE || !IsEntityAlive(client,_, true))
 	{
 		BarracksChaos_RemoveTrail(client);
@@ -151,6 +153,53 @@ static void BarracksFloor_Track(int client)
 		FloorCiv[client] = civ;
 		FloorCivTime[client] = GetGameTime() + BARRACKS_FLOOR_DELAY;
 	}
+}
+// Tints the player model while their faction's floor effects work. Alpha is left to whatever else set it
+static void BarracksFloor_Tint(int client, bool remove = false)
+{
+	int color[3] = {255, 255, 255};
+	bool tint;
+	if(!remove && TeutonType[client] == TEUTON_NONE && FloorCivTime[client] < GetGameTime())
+	{
+		switch(FloorCiv[client])
+		{
+			case Dweller_Claws:
+			{
+				color[0] = 40;
+				color[1] = 140;
+				color[2] = 200;
+				tint = true;
+			}
+			case Chaos_Contained:
+			{
+				color[0] = 80;
+				color[1] = 255;
+				color[2] = 255;
+				tint = true;
+			}
+			case Void_Lightened:
+			{
+				color[0] = 170;
+				color[1] = 80;
+				color[2] = 255;
+				tint = true;
+			}
+		}
+	}
+
+	if(!tint && !FloorTinted[client])
+		return;
+
+	FloorTinted[client] = tint;
+
+	int entity = EntRefToEntIndex(i_Viewmodel_PlayerModel[client]);
+	if(entity == -1)
+		return;
+
+	int r, g, b, a;
+	GetEntityRenderColor(entity, r, g, b, a);
+	if(r != color[0] || g != color[1] || b != color[2])
+		SetEntityRenderColor(entity, color[0], color[1], color[2], a);
 }
 bool BarracksFloor_Active(int client, int civ)
 {
@@ -525,6 +574,8 @@ public void CommanderKit_Unequip(int client)
 			delete h_Barrack_Timer[client];
 		h_Barrack_Timer[client] = null;
 		
+		if(IsValidClient(client))
+			BarracksFloor_Tint(client, true);
 		Barrack_HUDDelay[client] = 0.0;
 		if(IsValidClient(client))
 			PrintHintText(client, "");

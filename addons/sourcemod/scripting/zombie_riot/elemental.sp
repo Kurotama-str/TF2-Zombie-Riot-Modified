@@ -599,7 +599,7 @@ void Elemental_AddChaosDamage(int victim, int attacker, int damagebase, bool sou
 		if(damage < 1)
 			return;
 		
-		if(attacker > MaxClients || Arena_Mode() || Elemental_GetDamage(victim, Element_Warped) > 0)
+		if(!Elemental_WarpImmune(victim) && (attacker > MaxClients || Arena_Mode() || Elemental_GetDamage(victim, Element_Warped) > 0))
 		{
 			// Element mixing into Warped
 			if(!Elemental_VoidFaction(victim) && (view_as<CClotBody>(victim).m_iBleedType == BLEEDTYPE_VOID || GetEntPropFloat(victim, Prop_Data, "m_flElementRes", Element_Void) > 0.4 || Elemental_GetDamage(victim, Element_Void) > 0 || Elemental_GetDamage(victim, Element_Warped) > 0))
@@ -749,7 +749,7 @@ void Elemental_AddVoidDamage(int victim, int attacker, int damagebase, bool soun
 		if(damage < 1)
 			return;
 
-		if(attacker > MaxClients || Arena_Mode() || Elemental_GetDamage(victim, Element_Warped) > 0)
+		if(!Elemental_WarpImmune(victim) && (attacker > MaxClients || Arena_Mode() || Elemental_GetDamage(victim, Element_Warped) > 0))
 		{
 			// Element mixing into Warped
 			if(Elemental_GetDamage(victim, Element_Chaos) > 0 || Elemental_GetDamage(victim, Element_Warped) > 0)
@@ -1565,6 +1565,12 @@ void Elemental_AddPlasmicDamage(int victim, int attacker, int damagebase, int we
 	}
 }
 
+//Raids, wave bosses and minibosses can't be warped
+static bool Elemental_WarpImmune(int victim)
+{
+	return victim > MaxClients && (b_thisNpcIsARaid[victim] || b_thisNpcIsABoss[victim] || b_thisNpcIsAMiniboss[victim]);
+}
+
 void Elemental_AddWarpedDamage(int victim, int attacker, int damagebase, bool sound = true, bool ignoreArmor = false, bool trueDmg = false)
 {
 	if(i_IsVehicle[victim])
@@ -1581,6 +1587,9 @@ void Elemental_AddWarpedDamage(int victim, int attacker, int damagebase, bool so
 		return;
 
 	if(Elemental_VoidFaction(victim) || BarracksChaos_Immune(victim))
+		return;
+
+	if(Elemental_WarpImmune(victim))
 		return;
 	
 	int damage = trueDmg ? damagebase : RoundFloat(damagebase * fl_Extra_Damage[attacker]);
