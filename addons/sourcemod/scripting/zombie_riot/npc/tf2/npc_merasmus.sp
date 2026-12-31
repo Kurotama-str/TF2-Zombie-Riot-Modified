@@ -949,6 +949,10 @@ static void Merasmus_NPCDeath(int entity)
 
 	if(EntRefToEntIndex(RaidBossActive) == entity)
 		RaidBossActive = INVALID_ENT_REFERENCE;
+
+	//Anyone who died fighting him in setup has no wave end to bring them back
+	if(Waves_InSetup())
+		ReviveAll_Delayed(_, _, _, _, true);
 }
 
 methodmap MerasmusProp < CClotBody
