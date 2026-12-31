@@ -28,8 +28,8 @@ void Conjurer_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Zombie Conjurer");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_wizard_conjurer");
-	strcopy(data.Icon, sizeof(data.Icon), "sniper");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "conjurer");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

@@ -32,8 +32,8 @@ void Warlock_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Zombie Warlock");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_wizard_warlock");
-	strcopy(data.Icon, sizeof(data.Icon), "pyro");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "warlock");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

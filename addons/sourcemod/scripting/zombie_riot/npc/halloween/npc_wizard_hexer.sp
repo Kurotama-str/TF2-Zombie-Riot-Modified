@@ -36,8 +36,8 @@ void Hexer_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Zombie Hexer");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_wizard_hexer");
-	strcopy(data.Icon, sizeof(data.Icon), "demo");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "hexer");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

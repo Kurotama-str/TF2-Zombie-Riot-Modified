@@ -52,8 +52,8 @@ void Acolyte_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Zombie Acolyte");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_wizard_acolyte");
-	strcopy(data.Icon, sizeof(data.Icon), "medic");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "acolyte");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;
