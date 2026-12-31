@@ -8504,16 +8504,16 @@
 		"en"	"A medieval brawler, now afflicted by chaos.\n-Attacks inflict chaos elemental damage."
 		"ko" 	"혼돈에 침식당한 중세 싸움꾼입니다.\n-적중 시 혼돈 원소 피해 부여"
 	}
-    "Upgradeable Building Explain"
-    {
-        "en"    "Upgradeable Building Explain"
+	"Upgradeable Building Explain"
+	{
+	        "en"    "Upgradeable Building Explain"
 		"ko" 	"개선 가능 구조물 설명"
-    }
-    "Upgradeable Building Explain Desc"
-    {
-        "en"    "Upgrade your Building!\nBuy builder upgrades to get tokens.\nPress {yellow}(R)/(E) {green}on your building to open the menu.\nSome buildings have different pathing restrictions."
+	}
+	"Upgradeable Building Explain Desc"
+	{
+		"en"    "Upgrade your Building!\nBuy builder upgrades to get tokens.\nPress {yellow}(R)/(E) {green}on your building to open the menu.\nSome buildings have different pathing restrictions."
 		"ko" 	"당신의 구조물을 개선하세요!\n건축가 개선을 구매하여 토큰을 획득하세요.\n구조물을 보고 {yellow}(R)/(T){green}를 눌러 메뉴를 여세요.\n일부 구조물들은 각기 다른 트리 제한이 있습니다."
-    }
+	}
 	"Merasmus"
 	{
 		"en"	"Merasmus"
@@ -8573,5 +8573,16 @@
 	"Barracks Infused Purge"
 	{
 		"en"		"Infused Purge"
+	"Voided Obuch"
+	{
+		"en"		"Voided Obuch"
+	}
+	"Voided Khazaan"
+	{
+		"en"		"Voided Khazaan"
+	}
+	"SIGMALLER"
+	{
+		"en"		"SIGMALLER"
 	}
 }
