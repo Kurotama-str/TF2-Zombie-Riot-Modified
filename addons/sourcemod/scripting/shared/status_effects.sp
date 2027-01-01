@@ -484,6 +484,22 @@ int StatusEffect_AddGlobal(StatusEffect data)
 	return ReturnIndex;
 }
 
+//Changes the strength of an already registered buff
+void StatusEffect_SetBuffStats(const char[] name, float damage, float speed)
+{
+	int index = AL_StatusEffects.FindString(name, StatusEffect::BuffName);
+	if(index == -1)
+		return;
+
+	StatusEffect data;
+	AL_StatusEffects.GetArray(index, data);
+	data.DamageDealMulti			= damage;
+	data.MovementspeedModif			= speed;
+	data.MovementspeedModifPlayer	= speed;
+	data.AttackspeedBuff			= (1.0 / speed);
+	AL_StatusEffects.SetArray(index, data);
+}
+
 stock void RemoveSpecificBuff(int victim, const char[] name, int IndexID = -1, bool UpdateAttackspeed = true)
 {
 	int index;
@@ -516,6 +532,29 @@ stock void RemoveSpecificBuff(int victim, const char[] name, int IndexID = -1, b
 }
 
 //Got lazy, tired of doing so many indexs.
+
+//Fills the list with the indexes of every visible, active debuff
+stock int StatusEffects_GetDebuffs(int victim, int[] list, int max)
+{
+	if(!E_AL_StatusEffects[victim])
+		return 0;
+
+	StatusEffect Apply_MasterStatusEffect;
+	E_StatusEffect Apply_StatusEffect;
+	int count;
+	int length = E_AL_StatusEffects[victim].Length;
+	for(int i; i < length && count < max; i++)
+	{
+		E_AL_StatusEffects[victim].GetArray(i, Apply_StatusEffect);
+		if(Apply_StatusEffect.TimeUntillOver < GetGameTime())
+			continue;
+
+		AL_StatusEffects.GetArray(Apply_StatusEffect.BuffIndex, Apply_MasterStatusEffect);
+		if(!Apply_MasterStatusEffect.Positive && Apply_MasterStatusEffect.HudDisplay[0])
+			list[count++] = Apply_StatusEffect.BuffIndex;
+	}
+	return count;
+}
 
 int HasSpecificBuff(int victim, const char[] name, int IndexID = -1, int attacker = 0, float &duration = 0.0)
 {
@@ -1165,6 +1204,12 @@ void ExplainBuffToClient(int client, StatusEffect Apply_MasterStatusEffect, bool
  	char buffer[400];
 	DisplayBuffHintToClient[client][index] = true;
 	FormatEx(buffer, sizeof(buffer), "%s Desc", Apply_MasterStatusEffect.BuffName);
+	//Temporary text until it has translations
+	if(StrEqual(Apply_MasterStatusEffect.BuffName, "Helljump"))
+	{
+		CPrintToChat(client, "%s - Helljump\n{green}Lowers gravity and lets you jump higher.\n{crimson}You take more ranged damage.", Apply_MasterStatusEffect.HudDisplay);
+		return;
+	}
 	if(!TranslationPhraseExists(buffer))
 		return;
 	char DisplayToChat[255];
@@ -4401,6 +4446,25 @@ float UberLogicInternal()
 		return 0.1;
 	}
 }
+//10% more ranged damage taken with up to 4 players, up to 25% from 12
+float Helljump_DamageTaken(int attacker, int victim, StatusEffect Apply_MasterStatusEffect, E_StatusEffect Apply_StatusEffect, int damagetype, float &damage)
+{
+	if(damagetype & DMG_CLUB)
+		return 1.0;
+
+#if defined ZR
+	float ratio = (ZRStocks_PlayerScalingDynamic() - 4.0) / 8.0;
+#else
+	float ratio = 0.0;
+#endif
+	if(ratio < 0.0)
+		ratio = 0.0;
+	else if(ratio > 1.0)
+		ratio = 1.0;
+
+	return 1.1 + 0.15 * ratio;
+}
+
 float AdaptiveMedigun_MeleeFunc(int attacker, int victim, StatusEffect Apply_MasterStatusEffect, E_StatusEffect Apply_StatusEffect, int damagetype)
 {
 	if(damagetype & (DMG_CLUB)) // if its melee
@@ -4533,6 +4597,26 @@ void StatusEffects_FallenWarrior()
 	data.JumpBoostModifPlayer		= 1.5;
 	
 	data.AttackspeedBuff			= 0.0;
+	data.Slot						= 0; //0 means ignored
+	data.SlotPriority				= 0; //if its higher, then the lower version is entirely ignored.
+	StatusEffect_AddGlobal(data);
+	data.Blank();
+
+
+	//The rift without its slowdown, and a higher jump, at the cost of ranged weakness
+	strcopy(data.BuffName, sizeof(data.BuffName), "Helljump");
+	strcopy(data.HudDisplay, sizeof(data.HudDisplay), "⇑");
+	strcopy(data.AboveEnemyDisplay, sizeof(data.AboveEnemyDisplay), ""); //dont display above head, so empty
+	//-1.0 means unused
+	data.DamageTakenMulti 			= 1.0; //Unused past not being -1.0, see the function
+	data.DamageDealMulti			= -1.0;
+	data.MovementspeedModif			= -1.0;
+	data.Positive 					= true;
+	data.ShouldScaleWithPlayerCount = false;
+	data.OnBuffStarted				= UnstableUmbralRift_StartOnce;
+	data.OnBuffEndOrDeleted			= UnstableUmbralRift_End;
+	data.JumpBoostModifPlayer		= 1.7;
+	data.OnTakeDamage_TakenFunc 	= Helljump_DamageTaken;
 	data.Slot						= 0; //0 means ignored
 	data.SlotPriority				= 0; //if its higher, then the lower version is entirely ignored.
 	StatusEffect_AddGlobal(data);

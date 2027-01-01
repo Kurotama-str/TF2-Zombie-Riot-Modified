@@ -6263,4 +6263,8 @@
 		"en"	"Unmount your building to upgrade it."
 		"ko"	"개선하려면 구조물을 내려놓아야 합니다."
 	}
+	"Merasmus Gauntlet Desc"
+	{
+		"en"	"Merasmus has had enough of you, and he has invited some old friends. Survive his gauntlet."
+	}
 }

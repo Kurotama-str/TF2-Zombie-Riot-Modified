@@ -8586,4 +8586,136 @@
 	{
 		"en"		"SIGMALLER"
 	}
+	"20/20-Eyed Sniper"
+	{
+		"en"	"20/20-Eyed Sniper"
+	}
+	"Bombinomicon"
+	{
+		"en"	"Bombinomicon"
+	}
+	"Bumpered Skeleton"
+	{
+		"en"	"Bumpered Skeleton"
+	}
+	"Bumpered Skeleton King"
+	{
+		"en"	"Bumpered Skeleton King"
+	}
+	"Cursed Cursing Skully"
+	{
+		"en"	"Cursed Cursing Skully"
+	}
+	"Doubleskulled"
+	{
+		"en"	"Doubleskulled"
+	}
+	"Dropped Bomb"
+	{
+		"en"	"Dropped Bomb"
+	}
+	"Eyed Colossus"
+	{
+		"en"	"Eyed Colossus"
+	}
+	"Eyeful Sorcerer"
+	{
+		"en"	"Eyeful Sorcerer"
+	}
+	"Eyesore Soldier"
+	{
+		"en"	"Eyesore Soldier"
+	}
+	"Fiery-Eyed Pyro"
+	{
+		"en"	"Fiery-Eyed Pyro"
+	}
+	"Giant Pumpkin Knight"
+	{
+		"en"	"Giant Pumpkin Knight"
+	}
+	"Giant Skeleton"
+	{
+		"en"	"Giant Skeleton"
+	}
+	"Giant Visionary"
+	{
+		"en"	"Giant Visionary"
+	}
+	"Headbomb Bomber"
+	{
+		"en"	"Headbomb Bomber"
+	}
+	"Headbomb Castbomber"
+	{
+		"en"	"Headbomb Castbomber"
+	}
+	"Headless Horseless Horsemann"
+	{
+		"en"	"Headless Horseless Horsemann"
+	}
+	"Long Range Boomer"
+	{
+		"en"	"Long Range Boomer"
+	}
+	"Lost Spirit"
+	{
+		"en"	"Lost Spirit"
+	}
+	"Monoculus"
+	{
+		"en"	"Monoculus"
+	}
+	"Pumpkinbomb Lobber"
+	{
+		"en"	"Pumpkinbomb Lobber"
+	}
+	"Pumpkined Arsonist"
+	{
+		"en"	"Pumpkined Arsonist"
+	}
+	"Pumpkined Knight"
+	{
+		"en"	"Pumpkined Knight"
+	}
+	"Pumpkinhead Bomber"
+	{
+		"en"	"Pumpkinhead Bomber"
+	}
+	"Skeleton"
+	{
+		"en"	"Skeleton"
+	}
+	"Skeleton King"
+	{
+		"en"	"Skeleton King"
+	}
+	"Ultrarasmus"
+	{
+		"en"	"Ultrarasmus"
+	}
+	"Visionary"
+	{
+		"en"	"Visionary"
+	}
+	"Visual Trapper"
+	{
+		"en"	"Visual Trapper"
+	}
+	"Zombie Acolyte"
+	{
+		"en"	"Zombie Acolyte"
+	}
+	"Zombie Conjurer"
+	{
+		"en"	"Zombie Conjurer"
+	}
+	"Zombie Hexer"
+	{
+		"en"	"Zombie Hexer"
+	}
+	"Zombie Warlock"
+	{
+		"en"	"Zombie Warlock"
+	}
 }

@@ -476,7 +476,7 @@ void Elemental_AddNervousDamage(int victim, int attacker, int damagebase, bool s
 }
 
 //Void barracks units and their commander take no void damage, so they can't be warped either
-static bool Elemental_VoidFaction(int entity)
+bool Elemental_VoidFaction(int entity)
 {
 	if(entity <= MaxClients)
 		return BarracksFloor_Active(entity, Void_Lightened);
