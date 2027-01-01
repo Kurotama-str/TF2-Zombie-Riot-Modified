@@ -70,6 +70,7 @@ static float f_HorsemannScaling[MAXENTITIES];
 static float f_HorsemannRiseEnd[MAXENTITIES];
 static float f_HorsemannLastThink[MAXENTITIES];
 static float f_HorsemannGround[MAXENTITIES][3];
+static bool b_HorsemannUltra[MAXENTITIES];
 
 void Horsemann_OnMapStart_NPC()
 {
@@ -269,6 +270,8 @@ methodmap Horsemann < CClotBody
 		i_HorsemannIt[npc.index] = 0;
 		i_HorsemannGlow[npc.index] = INVALID_ENT_REFERENCE;
 		f_HorsemannBooAt[npc.index] = 0.0;
+		//Summoned by Ultrarasmus
+		b_HorsemannUltra[npc.index] = StrContains(data, "ultra") != -1;
 
 		if(!IsValidEntity(EntRefToEntIndex(RaidBossActive)))
 		{
@@ -958,7 +961,9 @@ static void Horsemann_AxeHit(Horsemann npc, float vecTarget[3])
 		float damage = HORSEMANN_AXE_DAMAGE * f_HorsemannScaling[npc.index];
 		SDKHooks_TakeDamage(target, npc.index, npc.index, damage, DMG_CLUB, -1, _, vecHit);
 		Custom_Knockback(npc.index, target, 500.0, true);
-		StartBleedingTimer(target, npc.index, damage * HORSEMANN_AXE_BLEED, HORSEMANN_AXE_BLEED_TICKS, -1, DMG_SLASH);
+		if(!b_HorsemannUltra[npc.index])
+			StartBleedingTimer(target, npc.index, damage * HORSEMANN_AXE_BLEED, HORSEMANN_AXE_BLEED_TICKS, -1, DMG_SLASH);
+
 		hit = true;
 
 		if(it && target == it)

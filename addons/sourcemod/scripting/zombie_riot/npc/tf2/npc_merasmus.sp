@@ -1201,6 +1201,8 @@ void Merasmus_CreateProp(int boss, int outcome, int health)
 
 	SetEntProp(prop, Prop_Data, "m_iHealth", health);
 	SetEntProp(prop, Prop_Data, "m_iMaxHealth", health);
+	//Weak to melee, more so under Ultrarasmus as there is a lot else going on
+	view_as<CClotBody>(prop).m_flMeleeArmor = Ultrarasmus_Is(boss) ? 4.0 : 2.0;
 
 	//Never left in the pit
 	if(TeleportDiversioToRandLocation(prop, true, 2500.0, 200.0, true) != 1)

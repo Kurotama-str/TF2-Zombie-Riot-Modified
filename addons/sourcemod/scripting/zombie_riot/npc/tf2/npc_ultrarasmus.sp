@@ -68,6 +68,7 @@
 #define ULTRA_SKELETON_COOLDOWN	12.0
 #define ULTRA_SKELETON_WAVE		3
 #define ULTRA_SKELETON_MAX		14
+#define ULTRA_SKELETON_BOSS_MAX	4		//While a summoned boss is alive
 #define ULTRA_SKELETON_DAMAGE	7.0
 #define ULTRA_SKELETON_HEALTH	200		//Boss max health divided by this
 #define ULTRA_SKELETON_HAT		"models/player/items/all_class/merasmus_skull_sniper.mdl"
@@ -1448,6 +1449,14 @@ static void Ultrarasmus_Skeletons(Ultrarasmus npc)
 	if(cap > ULTRA_SKELETON_MAX)
 		cap = ULTRA_SKELETON_MAX;
 
+	//Fewer while the Horsemann or Monoculus is out
+	if(i_UltraHorsemann[entity] != INVALID_ENT_REFERENCE || i_UltraMonoculus[entity] != INVALID_ENT_REFERENCE)
+	{
+		cap -= 3;
+		if(cap > ULTRA_SKELETON_BOSS_MAX)
+			cap = ULTRA_SKELETON_BOSS_MAX;
+	}
+
 	float pos[3], ang[3];
 	int health = ReturnEntityMaxHealth(entity) / ULTRA_SKELETON_HEALTH;
 	bool car = GetRandomFloat(0.0, 1.0) < ULTRA_CAR_CHANCE;
@@ -1793,7 +1802,7 @@ static void Ultrarasmus_FinishSummon(Ultrarasmus npc)
 	float pos[3], ang[3];
 	pos = f_UltraSummonSpot[entity];
 	char data[64];
-	FormatEx(data, sizeof(data), "sc%d;pos%.0f,%.0f,%.0f", i_UltraWave[entity], pos[0], pos[1], pos[2]);
+	FormatEx(data, sizeof(data), "sc%d;pos%.0f,%.0f,%.0f%s", i_UltraWave[entity], pos[0], pos[1], pos[2], horsemann ? ";ultra" : "");
 
 	int boss = NPC_CreateByName(horsemann ? "npc_horsemann" : "npc_monoculus", -1, pos, ang, GetTeam(entity), data);
 	if(boss == -1)
