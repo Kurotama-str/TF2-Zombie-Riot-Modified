@@ -139,6 +139,11 @@ static ArrayList CurrentResearch;
 static int InResearch = -1;
 static float InResearchAt;
 static Handle InResearchMenu[MAXPLAYERS];
+static int PendingResearch = -1;
+static int PendingUserId;
+static float PendingUntil;
+static int OreGlowRef[MAXENTITIES];
+static int OreHintId[MAXENTITIES];
 
 
 void Construction_PutInServer(int client)
@@ -182,6 +187,7 @@ bool Construction_FinalBattle()
 void Construction_PluginStart()
 {
 	LoadTranslations("zombieriot.phrases.construction"); 
+	RegConsoleCmd("sm_yes", Command_ResearchYes, "Agree to the pending research vote");
 }
 
 void Construction_MapStart()
@@ -457,7 +463,13 @@ void Construction_Reset()
 	delete CurrentMaterials;
 	delete CurrentResearch;
 	InResearch = -1;
+	PendingResearch = -1;
 	AttackType = 0;
+
+	for(int i; i < sizeof(OreGlowRef); i++)
+	{
+		ClearOreVote(i);
+	}
 }
 
 static Action Timer_WaitingPeriod(Handle timer)
@@ -1339,7 +1351,7 @@ bool Construction_OnTakeDamage(const char[] resource, int maxAmount, int victim,
 			SetGlobalTransTarget(attacker);
 			
 			Menu menu = new Menu(ConstructionProvokeH);
-			if(b_IsAloneOnServer)
+			if(!NeedsMiningVote())
 			{
 				menu.SetTitle("%t", "Start Mining Alone", NpcStats_ReturnNpcName(victim));
 			}
@@ -1457,10 +1469,15 @@ static int ConstructionProvokeH(Menu menu, MenuAction action, int client, int ch
 				{
 					//need atleast 2 parcitipants
 					CClotBody npc = view_as<CClotBody>(entity);
-					if(b_IsAloneOnServer || IsValidEntity(npc.m_iTargetWalkTo) && npc.m_iTargetWalkTo != client)
+					if(!NeedsMiningVote() || IsValidEntity(npc.m_iTargetWalkTo) && npc.m_iTargetWalkTo != client)
 					{
 						view_as<CClotBody>(entity).m_bCamo = false;
+						ClearOreVote(entity);
 						Construction_Material_Interact(client, entity);
+					}
+					else if(npc.m_bCamo)
+					{
+						ShowOreVote(entity);
 					}
 					npc.m_iTargetWalkTo = client;
 				}
@@ -1646,7 +1663,7 @@ void Construction_OpenResearch(int client)
 
 	if(InResearch == -1)
 	{
-		if(b_IsAloneOnServer)
+		if(!NeedsResearchVote(client))
 		{
 			menu.SetTitle("%t\n \n%t", "Research Station", "Crouch and select to view description Alone");
 
@@ -1684,7 +1701,7 @@ void Construction_OpenResearch(int client)
 					}
 				}
 			}
-			if(b_IsAloneOnServer)
+			if(!NeedsResearchVote(client))
 			{
 				VotedAlready = true;
 			}
@@ -1808,7 +1825,7 @@ static int ResearchMenuH(Menu menu, MenuAction action, int client, int choice)
 						}
 					}
 				}
-				if(b_IsAloneOnServer)
+				if(!NeedsResearchVote(client))
 					VotedAlready = true;
 
 				PlayerVotedForThis[client] = info.Res_InternalID;
@@ -1817,43 +1834,14 @@ static int ResearchMenuH(Menu menu, MenuAction action, int client, int choice)
 				{
 					FormatEx(buffer, sizeof(buffer), "%s Desc", info.Name);
 					CPrintToChat(client, "%t", "Artifact Info", info.Name, buffer);
-					if(!VotedAlready)
+					if(!VotedAlready && !(GetClientButtons(client) & IN_DUCK))
 					{
-						CPrintToChat(client, "%t", "Player Must Agree");
+						StartResearchVote(client, a);
 					}
 				}
 				else
 				{
-					int amount;
-
-					StringMapSnapshot snap = info.CostMap.Snapshot();
-					int length2 = snap.Length;
-					for(int b; b < length2; b++)
-					{
-						snap.GetKey(b, buffer, sizeof(buffer));
-						
-						info.CostMap.GetValue(buffer, amount);
-
-						if(Construction_GetMaterial(buffer) < amount)
-						{
-							delete snap;
-							return 0;
-						}
-					}
-
-					for(int b; b < length2; b++)
-					{
-						snap.GetKey(b, buffer, sizeof(buffer));
-						
-						info.CostMap.GetValue(buffer, amount);
-						Construction_AddMaterial(buffer, -amount);
-					}
-					delete snap;
-
-					InResearchAt = GetGameTime() + info.Time;
-					InResearch = a;
-
-					CPrintToChatAll("%t", "Player Start Research", client, info.Name);
+					StartResearch(client, a);
 				}
 			}
 			else if(InResearchAt < GetGameTime())
@@ -1875,6 +1863,168 @@ static int ResearchMenuH(Menu menu, MenuAction action, int client, int choice)
 		}
 	}
 	return 0;
+}
+
+static bool StartResearch(int client, int a)
+{
+	ResearchInfo info;
+	ResearchList.GetArray(a, info);
+
+	char buffer[64];
+	int amount;
+
+	StringMapSnapshot snap = info.CostMap.Snapshot();
+	int length = snap.Length;
+	for(int b; b < length; b++)
+	{
+		snap.GetKey(b, buffer, sizeof(buffer));
+		
+		info.CostMap.GetValue(buffer, amount);
+
+		if(Construction_GetMaterial(buffer) < amount)
+		{
+			delete snap;
+			return false;
+		}
+	}
+
+	for(int b; b < length; b++)
+	{
+		snap.GetKey(b, buffer, sizeof(buffer));
+		
+		info.CostMap.GetValue(buffer, amount);
+		Construction_AddMaterial(buffer, -amount);
+	}
+	delete snap;
+
+	InResearchAt = GetGameTime() + info.Time;
+	InResearch = a;
+	PendingResearch = -1;
+
+	CPrintToChatAll("%t", "Player Start Research", client, info.Name);
+	return true;
+}
+
+static bool NeedsResearchVote(int client)
+{
+	if(CountPlayersOnRed() <= 3)
+		return false;
+
+	// Top spender on builder items decides alone
+	int spent = Store_GetBuilderSpent(client);
+	if(spent <= 0)
+		return true;
+
+	for(int other = 1; other <= MaxClients; other++)
+	{
+		if(other != client && IsClientInGame(other) && !IsFakeClient(other) && GetClientTeam(other) == 2 && Store_GetBuilderSpent(other) > spent)
+			return true;
+	}
+	return false;
+}
+
+static bool NeedsMiningVote()
+{
+	return CountPlayersOnRed() > 2;
+}
+
+static void StartResearchVote(int client, int a)
+{
+	int owner = GetClientOfUserId(PendingUserId);
+	if(PendingResearch != -1 && PendingUntil > GetGameTime() && owner && owner != client)
+	{
+		CPrintToChat(client, "%t", "Research Vote Running");
+		return;
+	}
+
+	PendingResearch = a;
+	PendingUserId = GetClientUserId(client);
+	PendingUntil = GetGameTime() + 10.0;
+
+	ResearchInfo info;
+	ResearchList.GetArray(a, info);
+	CPrintToChatAll("%t", "Research Vote Started", client, info.Name);
+}
+
+static Action Command_ResearchYes(int client, int args)
+{
+	if(!client || !Construction_Mode() || GetClientTeam(client) != 2)
+		return Plugin_Handled;
+
+	if(PendingResearch == -1 || PendingUntil < GetGameTime() || InResearch != -1)
+	{
+		CPrintToChat(client, "%t", "Research Vote None");
+		return Plugin_Handled;
+	}
+
+	int owner = GetClientOfUserId(PendingUserId);
+	if(owner == client)
+		return Plugin_Handled;
+
+	if(!StartResearch(owner ? owner : client, PendingResearch))
+	{
+		PendingResearch = -1;
+		CPrintToChat(client, "%t", "Research Vote Materials");
+	}
+	return Plugin_Handled;
+}
+
+static void ShowOreVote(int entity)
+{
+	if(OreHintId[entity])
+		return;
+
+	Update_TransmitState(entity);
+	int glow = TF2_CreateGlow(entity);
+	SetVariantColor(view_as<int>({255, 200, 50, 255}));
+	AcceptEntityInput(glow, "SetGlowColor");
+	OreGlowRef[entity] = EntIndexToEntRef(glow);
+
+	IdRef++;
+	OreHintId[entity] = IdRef;
+
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	pos[2] += 80.0;
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client) || IsFakeClient(client) || GetClientTeam(client) != 2)
+			continue;
+
+		Event event = CreateEvent("show_annotation");
+		if(event)
+		{
+			char buffer[128];
+			FormatEx(buffer, sizeof(buffer), "%T", "Vote To Mine", client);
+			event.SetFloat("worldPosX", pos[0]);
+			event.SetFloat("worldPosY", pos[1]);
+			event.SetFloat("worldPosZ", pos[2]);
+			event.SetFloat("lifetime", 999999.0);
+			event.SetString("text", buffer);
+			event.SetString("play_sound", "vo/null.mp3");
+			event.SetInt("id", OreHintId[entity]);
+			event.FireToClient(client);
+		}
+	}
+}
+
+static void ClearOreVote(int entity)
+{
+	if(!OreHintId[entity])
+		return;
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && !IsFakeClient(client))
+			KillMostCurrentIDAnnotation(client, OreHintId[entity]);
+	}
+
+	int glow = EntRefToEntIndex(OreGlowRef[entity]);
+	if(glow != INVALID_ENT_REFERENCE)
+		RemoveEntity(glow);
+
+	OreHintId[entity] = 0;
 }
 
 float Construction_GetMaxHealthMulti(float builderMulti, int forceLevel = -1)

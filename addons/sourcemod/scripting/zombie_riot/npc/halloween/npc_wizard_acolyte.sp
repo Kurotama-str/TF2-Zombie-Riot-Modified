@@ -82,6 +82,33 @@ methodmap Acolyte < CClotBody
 }
 
 //Shields and heals nearby zombies, returns the closest one to stay with
+//Healers and buffers follow allies themselves, pairing up with one leaves both standing still
+static bool Acolyte_IsSupport(int entity)
+{
+	static const char Supports[][] = {
+		"npc_medic_healer",
+		"npc_xeno_medic_healer",
+		"npc_alt_medic_healer_3",
+		"npc_aperture_supporter",
+		"npc_aperture_supporter_v2",
+		"npc_aperture_supporter_perfected",
+		"npc_hia_rejuvinator",
+		"npc_void_rejuvinator",
+		"npc_caffeinator",
+		"npc_booster",
+		"npc_hardener"
+	};
+
+	char plugin[64];
+	NPC_GetPluginById(i_NpcInternalId[entity], plugin, sizeof(plugin));
+	for(int i; i < sizeof(Supports); i++)
+	{
+		if(StrEqual(plugin, Supports[i]))
+			return true;
+	}
+	return false;
+}
+
 static int Acolyte_Aura(int entity)
 {
 	float gameTime = GetGameTime();
@@ -96,8 +123,8 @@ static int Acolyte_Aura(int entity)
 		if(ally == entity || !IsValidEntity(ally) || b_NpcHasDied[ally])
 			continue;
 
-		//Bosses and raids included, other Acolytes aren't
-		if(GetTeam(ally) != GetTeam(entity) || i_NpcInternalId[ally] == i_AcolyteId)
+		//Bosses and raids included, other Acolytes and supports aren't
+		if(GetTeam(ally) != GetTeam(entity) || i_NpcInternalId[ally] == i_AcolyteId || Acolyte_IsSupport(ally))
 			continue;
 
 		float pos[3];

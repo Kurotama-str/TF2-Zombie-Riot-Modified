@@ -3263,6 +3263,58 @@ bool Store_GetItemData(int index, Item item, ItemInfo info)
 	return true;
 }
 
+// Cash value of owned "Building Upgrades" items and "The Tinker" kit with its packs
+int Store_GetBuilderSpent(int client)
+{
+	int spent;
+	Item item, parent;
+	ItemInfo info;
+	int length = StoreItems.Length;
+	for(int i; i < length; i++)
+	{
+		StoreItems.GetArray(i, item);
+		if(item.ChildKit || item.Owned[client] < 1 || !item.ItemInfos)
+			continue;
+
+		bool builder = StrEqual(item.Name, "The Tinker", false);
+		for(int section = item.Section; !builder && section >= 0; section = parent.Section)
+		{
+			StoreItems.GetArray(section, parent);
+			builder = StrEqual(parent.Name, "Building Upgrades", false);
+		}
+
+		if(!builder)
+			continue;
+
+		item.GetItemInfo(0, info);
+		spent += info.Cost;
+
+		// Kit packs are stored on the child weapons, every child shares one level
+		int source = i;
+		if(item.ParentKit)
+		{
+			for(source = i + 1; source < length; source++)
+			{
+				StoreItems.GetArray(source, parent);
+				if(parent.ChildKit && parent.Section == i && parent.ItemInfos && parent.ItemInfos.Length > 1)
+					break;
+			}
+
+			if(source >= length)
+				continue;
+		}
+
+		int owned = item.Owned[client];
+		StoreItems.GetArray(source, item);
+		for(int level = 1; level < owned; level++)
+		{
+			if(item.GetItemInfo(level, info))
+				spent += info.Cost;
+		}
+	}
+	return spent;
+}
+
 public Action Access_StoreViaCommand(int client, int args)
 {
 	if (!IsClientInGame(client))

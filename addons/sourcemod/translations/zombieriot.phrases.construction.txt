@@ -95,7 +95,7 @@
 	}
 	"Crouch and select to view description"
 	{
-		"en"	"Crouch and select to view description\nTwo players need to want 1 research to start it, indicated by [✓]"
+		"en"	"Crouch and select to view description\nType /yes to agree to another player's pick, indicated by [✓]"
 		"it"	"Accovacciati e seleziona per visualizzare la descrizione\nDue giocatori devono volere 1 ricerca per avviarla, indicata da [✓]"
 		"ko"	"앉은 상태로 선택하여 설명을 보세요.\n연구를 시작하려면 두 명의 플레이어가 1개의 연구를 원해야 하며 [✓]로 표시됩니다."
 	}
@@ -1080,5 +1080,26 @@
 	{
 		"en"	"Jack of all traits, master of none"
 		"ko"	"모든 분야에 탁월하지만, 특화된 분야는 없습니다."
+	}
+	"Research Vote Started"
+	{
+		"#format"	"{1:N},{2:t}"
+		"en"	"{1} wants to research {2}. Type /yes to agree."
+	}
+	"Research Vote Running"
+	{
+		"en"	"Another research vote is already running."
+	}
+	"Research Vote None"
+	{
+		"en"	"There is no research vote right now."
+	}
+	"Research Vote Materials"
+	{
+		"en"	"Not enough materials for that research."
+	}
+	"Vote To Mine"
+	{
+		"en"	"Vote to mine this"
 	}
 }
