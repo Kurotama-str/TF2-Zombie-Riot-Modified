@@ -19,8 +19,8 @@ void LostSpirit_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Lost Spirit");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_lost_spirit");
-	strcopy(data.Icon, sizeof(data.Icon), "spy");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "mb_spirit");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = LostSpiritSummon;

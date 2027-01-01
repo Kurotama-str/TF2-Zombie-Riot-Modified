@@ -159,12 +159,12 @@ void BombZombies_OnMapStart_NPC()
 	PrecacheSound(SKELETON_BREAK_SOUND);
 	i_BombZBeam = PrecacheModel("materials/sprites/laserbeam.vmt");
 
-	BombZombies_Add("Long Range Boomer", "npc_bomb_sniper", "sniper", Type_Common, BombSniperSummon);
-	BombZombies_Add("Bumpered Skeleton", "npc_skeleton_bumper", "heavy", Type_Common, BumperSummon);
-	BombZombies_Add("Bumpered Skeleton King", "npc_bumper_king", "demoknight", Type_Common, KingCarSummon);
-	BombZombies_Add("Dropped Bomb", "npc_car_bomb", "demo", Type_Hidden, CarBombSummon);
-	BombZombies_Add("Headbomb Castbomber", "npc_bomb_caster", "soldier", Type_Common, CasterSummon);
-	BombZombies_Add("Headbomb Bomber", "npc_bomb_soldier", "soldier", Type_Common, BomberSummon);
+	BombZombies_Add("Long Range Boomer", "npc_bomb_sniper", "long_range_boomer", Type_Common, BombSniperSummon);
+	BombZombies_Add("Bumpered Skeleton", "npc_skeleton_bumper", "bumper_skeleton", Type_Common, BumperSummon);
+	BombZombies_Add("Bumpered Skeleton King", "npc_bumper_king", "bumper_skeleton_king", Type_Common, KingCarSummon);
+	BombZombies_Add("Dropped Bomb", "npc_car_bomb", "dropped_bomb", Type_Hidden, CarBombSummon);
+	BombZombies_Add("Headbomb Castbomber", "npc_bomb_caster", "headbomb_castbomber", Type_Common, CasterSummon);
+	BombZombies_Add("Headbomb Bomber", "npc_bomb_soldier", "headbomb_bomber", Type_Common, BomberSummon);
 }
 
 static void BombZombies_Add(const char[] name, const char[] plugin, const char[] icon, int category, Function func)
@@ -173,7 +173,7 @@ static void BombZombies_Add(const char[] name, const char[] plugin, const char[]
 	strcopy(data.Name, sizeof(data.Name), name);
 	strcopy(data.Plugin, sizeof(data.Plugin), plugin);
 	strcopy(data.Icon, sizeof(data.Icon), icon);
-	data.IconCustom = false;
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = category;
 	data.Func = func;

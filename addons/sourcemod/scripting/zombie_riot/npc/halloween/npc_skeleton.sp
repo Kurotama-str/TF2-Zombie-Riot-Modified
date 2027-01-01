@@ -78,8 +78,8 @@ void Skeleton_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Skeleton");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_skeleton");
-	strcopy(data.Icon, sizeof(data.Icon), "scout");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "skeleton");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = SkeletonSummon;
@@ -88,8 +88,8 @@ void Skeleton_OnMapStart_NPC()
 	NPCData giant;
 	strcopy(giant.Name, sizeof(giant.Name), "Giant Skeleton");
 	strcopy(giant.Plugin, sizeof(giant.Plugin), "npc_skeleton_giant");
-	strcopy(giant.Icon, sizeof(giant.Icon), "heavy");
-	giant.IconCustom = false;
+	strcopy(giant.Icon, sizeof(giant.Icon), "skeleton");
+	giant.IconCustom = true;
 	giant.Flags = MVM_CLASS_FLAG_MINIBOSS;
 	giant.Category = Type_Common;
 	giant.Func = GiantSummon;
@@ -98,8 +98,8 @@ void Skeleton_OnMapStart_NPC()
 	NPCData king;
 	strcopy(king.Name, sizeof(king.Name), "Skeleton King");
 	strcopy(king.Plugin, sizeof(king.Plugin), "npc_skeleton_king");
-	strcopy(king.Icon, sizeof(king.Icon), "demoknight");
-	king.IconCustom = false;
+	strcopy(king.Icon, sizeof(king.Icon), "skeleton_king");
+	king.IconCustom = true;
 	king.Flags = MVM_CLASS_FLAG_MINIBOSS;
 	king.Category = Type_Common;
 	king.Func = KingSummon;

@@ -79,12 +79,12 @@ void EyeZombies_OnMapStart_NPC()
 	PrecacheSound(EYE_ORB_SOUND);
 	PrecacheSound(EYE_LASER_SOUND);
 
-	EyeZombies_Add("20/20-Eyed Sniper", "npc_eye_sniper", "sniper", 0, EyeSniperSummon);
-	EyeZombies_Add("Eyesore Soldier", "npc_eye_soldier", "soldier", 0, EyeSoldierSummon);
-	EyeZombies_Add("Fiery-Eyed Pyro", "npc_eye_pyro", "pyro", 0, EyePyroSummon);
-	EyeZombies_Add("Eyeful Sorcerer", "npc_eye_medic", "medic", 0, EyeMedicSummon);
-	EyeZombies_Add("Visionary", "npc_eye_heavy", "heavy", 0, EyeHeavySummon);
-	EyeZombies_Add("Giant Visionary", "npc_eye_heavy_giant", "heavy", MVM_CLASS_FLAG_MINIBOSS, EyeGiantSummon);
+	EyeZombies_Add("20/20-Eyed Sniper", "npc_eye_sniper", "eye_sniper", 0, EyeSniperSummon);
+	EyeZombies_Add("Eyesore Soldier", "npc_eye_soldier", "eye_soldier", 0, EyeSoldierSummon);
+	EyeZombies_Add("Fiery-Eyed Pyro", "npc_eye_pyro", "eye_pyro", 0, EyePyroSummon);
+	EyeZombies_Add("Eyeful Sorcerer", "npc_eye_medic", "eye_sorcerer", 0, EyeMedicSummon);
+	EyeZombies_Add("Visionary", "npc_eye_heavy", "visionary", 0, EyeHeavySummon);
+	EyeZombies_Add("Giant Visionary", "npc_eye_heavy_giant", "visionary", MVM_CLASS_FLAG_MINIBOSS, EyeGiantSummon);
 }
 
 static void EyeZombies_Add(const char[] name, const char[] plugin, const char[] icon, int flags, Function func)
@@ -93,7 +93,7 @@ static void EyeZombies_Add(const char[] name, const char[] plugin, const char[] 
 	strcopy(data.Name, sizeof(data.Name), name);
 	strcopy(data.Plugin, sizeof(data.Plugin), plugin);
 	strcopy(data.Icon, sizeof(data.Icon), icon);
-	data.IconCustom = false;
+	data.IconCustom = true;
 	data.Flags = flags;
 	data.Category = Type_Common;
 	data.Func = func;

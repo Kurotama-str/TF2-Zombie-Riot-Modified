@@ -57,8 +57,8 @@ void EyeTrapper_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Visual Trapper");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_eye_trapper");
-	strcopy(data.Icon, sizeof(data.Icon), "demo");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "visual_trapper");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = EyeTrapperSummon;

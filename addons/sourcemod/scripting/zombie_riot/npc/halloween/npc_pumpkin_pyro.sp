@@ -27,8 +27,8 @@ void PumpkinPyro_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Pumpkined Arsonist");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_pumpkin_pyro");
-	strcopy(data.Icon, sizeof(data.Icon), "pyro");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "pumpkin_arsonist");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

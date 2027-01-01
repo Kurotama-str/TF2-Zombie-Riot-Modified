@@ -133,8 +133,8 @@ void Merasmus_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Merasmus");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_merasmus");
-	strcopy(data.Icon, sizeof(data.Icon), "demoknight");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "merasmus");
+	data.IconCustom = true;
 	data.Flags = MVM_CLASS_FLAG_MINIBOSS|MVM_CLASS_FLAG_ALWAYSCRIT;
 	data.Category = Type_Raid;
 	data.Func = ClotSummon;
@@ -144,8 +144,8 @@ void Merasmus_OnMapStart_NPC()
 	NPCData prop;
 	strcopy(prop.Name, sizeof(prop.Name), "Merasmus Prop");
 	strcopy(prop.Plugin, sizeof(prop.Plugin), "npc_merasmus_prop");
-	strcopy(prop.Icon, sizeof(prop.Icon), "teleporter");
-	prop.IconCustom = false;
+	strcopy(prop.Icon, sizeof(prop.Icon), "merasmus_prop");
+	prop.IconCustom = true;
 	prop.Flags = 0;
 	prop.Category = Type_Hidden;
 	prop.Func = PropSummon;

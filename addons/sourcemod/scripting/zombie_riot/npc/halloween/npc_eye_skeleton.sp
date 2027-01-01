@@ -67,8 +67,8 @@ void EyeSkeleton_OnMapStart_NPC()
 	NPCData cursed;
 	strcopy(cursed.Name, sizeof(cursed.Name), "Cursed Cursing Skully");
 	strcopy(cursed.Plugin, sizeof(cursed.Plugin), "npc_skeleton_cursed");
-	strcopy(cursed.Icon, sizeof(cursed.Icon), "scout");
-	cursed.IconCustom = false;
+	strcopy(cursed.Icon, sizeof(cursed.Icon), "cursed_skully");
+	cursed.IconCustom = true;
 	cursed.Flags = 0;
 	cursed.Category = Type_Common;
 	cursed.Func = CursedSummon;
@@ -77,8 +77,8 @@ void EyeSkeleton_OnMapStart_NPC()
 	NPCData colossus;
 	strcopy(colossus.Name, sizeof(colossus.Name), "Eyed Colossus");
 	strcopy(colossus.Plugin, sizeof(colossus.Plugin), "npc_skeleton_colossus");
-	strcopy(colossus.Icon, sizeof(colossus.Icon), "heavy");
-	colossus.IconCustom = false;
+	strcopy(colossus.Icon, sizeof(colossus.Icon), "eyed_colossus");
+	colossus.IconCustom = true;
 	colossus.Flags = MVM_CLASS_FLAG_MINIBOSS;
 	colossus.Category = Type_Common;
 	colossus.Func = ColossusSummon;

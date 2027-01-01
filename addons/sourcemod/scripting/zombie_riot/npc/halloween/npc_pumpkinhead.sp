@@ -21,8 +21,8 @@ void Pumpkinhead_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Pumpkinhead Bomber");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_pumpkinhead");
-	strcopy(data.Icon, sizeof(data.Icon), "heavy");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "pumpkinhead");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

@@ -250,8 +250,8 @@ void Ultrarasmus_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Ultrarasmus");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_ultrarasmus");
-	strcopy(data.Icon, sizeof(data.Icon), "demo");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "ultrarasmus");
+	data.IconCustom = true;
 	data.Flags = MVM_CLASS_FLAG_MINIBOSS|MVM_CLASS_FLAG_ALWAYSCRIT;
 	data.Category = Type_Raid;
 	data.Func = ClotSummon;
@@ -261,8 +261,8 @@ void Ultrarasmus_OnMapStart_NPC()
 	NPCData skeleton;
 	strcopy(skeleton.Name, sizeof(skeleton.Name), "Doubleskulled");
 	strcopy(skeleton.Plugin, sizeof(skeleton.Plugin), "npc_ultrarasmus_skeleton");
-	strcopy(skeleton.Icon, sizeof(skeleton.Icon), "pyro");
-	skeleton.IconCustom = false;
+	strcopy(skeleton.Icon, sizeof(skeleton.Icon), "doubleskulled");
+	skeleton.IconCustom = true;
 	skeleton.Flags = 0;
 	skeleton.Category = Type_Raid;
 	skeleton.Func = SkeletonSummon;

@@ -35,8 +35,8 @@ void PumpkinKnight_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Pumpkined Knight");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_pumpkin_knight");
-	strcopy(data.Icon, sizeof(data.Icon), "demoknight");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "pumpkin_knight");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;

@@ -29,8 +29,8 @@ void PumpkinDemo_OnMapStart_NPC()
 	NPCData data;
 	strcopy(data.Name, sizeof(data.Name), "Pumpkinbomb Lobber");
 	strcopy(data.Plugin, sizeof(data.Plugin), "npc_pumpkin_demo");
-	strcopy(data.Icon, sizeof(data.Icon), "demo");
-	data.IconCustom = false;
+	strcopy(data.Icon, sizeof(data.Icon), "pumpkin_lobber");
+	data.IconCustom = true;
 	data.Flags = 0;
 	data.Category = Type_Common;
 	data.Func = ClotSummon;
