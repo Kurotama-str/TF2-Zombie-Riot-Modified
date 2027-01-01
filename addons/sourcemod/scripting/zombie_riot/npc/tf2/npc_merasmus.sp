@@ -155,6 +155,7 @@ void Merasmus_OnMapStart_NPC()
 
 static void ClotPrecache()
 {
+	PrecacheSound("#music/carousel_of_curses.wav");
 	PrecacheModel(MERASMUS_MODEL);
 	PrecacheModel(MERASMUS_BOMB_MODEL);
 	PrecacheModel(MERASMUS_BOMBHAT_MODEL);
@@ -464,6 +465,19 @@ methodmap Merasmus < CClotBody
 		func_NPCFuncWin[npc.index] = view_as<Function>(Merasmus_Win);
 
 		Merasmus_ReadData(npc.index, data);
+
+		//Data "music" brings the boss theme, without it the current music carries on
+		if(StrContains(data, "music") != -1)
+		{
+			MusicEnum music;
+			strcopy(music.Path, sizeof(music.Path), "#music/carousel_of_curses.wav");
+			music.Time = 44;
+			music.Volume = 2.0;
+			music.Custom = false;
+			strcopy(music.Name, sizeof(music.Name), "Carousel of Curses");
+			strcopy(music.Artist, sizeof(music.Artist), "Mike Morasky");
+			Music_SetRaidMusic(music);
+		}
 		f_MerasmusScaling[npc.index] = waveset ? Merasmus_WaveScaling(wave) : Merasmus_Scaling(wave);
 		f_MerasmusRaidTime[npc.index] = b_MerasmusDuo[npc.index] ? MERASMUS_DUO_TIME : MERASMUS_RAID_TIME;
 		f_MerasmusLastThink[npc.index] = GetGameTime();

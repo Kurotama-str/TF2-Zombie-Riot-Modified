@@ -164,6 +164,7 @@ void Monoculus_OnMapStart_NPC()
 
 static void ClotPrecache()
 {
+	PrecacheSound("#ui/holiday/gamestartup_halloween.mp3");
 	PrecacheModel(MONOCULUS_MODEL);
 	PrecacheModel(MONOCULUS_ROCKET_MODEL);
 	PrecacheSound(MONOCULUS_ROCKET_SOUND);
@@ -326,6 +327,19 @@ methodmap Monoculus < CClotBody
 
 		b_NpcIsInvulnerable[entity] = true;
 		EmitSoundToAll(MONOCULUS_SPAWN_SOUND);
+
+		//Data "music" brings the boss theme, without it the current music carries on
+		if(StrContains(data, "music") != -1)
+		{
+			MusicEnum music;
+			strcopy(music.Path, sizeof(music.Path), "#ui/holiday/gamestartup_halloween.mp3");
+			music.Time = 81;
+			music.Volume = 2.0;
+			music.Custom = false;
+			strcopy(music.Name, sizeof(music.Name), "Haunted Fortress 2");
+			strcopy(music.Artist, sizeof(music.Artist), "Mike Morasky");
+			Music_SetRaidMusic(music);
+		}
 
 		//The wave music makes way for the jingle, and comes back after
 		for(int client = 1; client <= MaxClients; client++)
