@@ -30,6 +30,7 @@
 
 #define ULTRA_HUD_HEIGHT		1400.0
 #define ULTRA_RISE_TIME			8.0
+#define ULTRA_INTRO_TIME		7.5		//Talking once up, still invulnerable
 #define ULTRA_RISE_DEPTH		3450.0	//His head starts just under the bottom of the skybox
 #define ULTRA_TURN_SPEED		90.0	//Degrees per second
 
@@ -220,6 +221,7 @@ static int i_UltraSummoning[MAXENTITIES];
 static float f_UltraScaling[MAXENTITIES];
 static int i_UltraWave[MAXENTITIES];
 static float f_UltraRiseEnd[MAXENTITIES];
+static float f_UltraIntroEnd[MAXENTITIES];
 static float f_UltraLastThink[MAXENTITIES];
 static float f_UltraBase[MAXENTITIES][3];
 static float f_UltraYaw[MAXENTITIES];
@@ -483,6 +485,25 @@ static void Ultrarasmus_Say(const char[] message)
 	CPrintToChatAll("{green}Ultrarasmus{default}: %s", message);
 }
 
+//Spoken once he's up, before the fight starts
+static const char g_UltraIntro[][] =
+{
+	"{green}Merasmus(?){default}: I'm not done yet with you, mortal. You will pay for your insolence!",
+	"{green}Ultra Merasmus{default}: Fear the wrath of {haunted}ULTRA MERASMUS{default}!",
+	"{crimson}Bombinomicon{default}: Heh, that's Ultrarasmus if you will.",
+	"{green}Ultrarasmus{default}: Shut up! *Ahem* Anyway, let the final battle begin!"
+};
+static const float g_UltraIntroTime[] = {0.1, 2.1, 4.1, 6.1};
+
+static Action Ultrarasmus_IntroTimer(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	if(IsValidEntity(EntRefToEntIndex(pack.ReadCell())))
+		CPrintToChatAll(g_UltraIntro[pack.ReadCell()]);
+
+	return Plugin_Stop;
+}
+
 methodmap Ultrarasmus < CClotBody
 {
 	public Ultrarasmus(float vecPos[3], float vecAng[3], int ally, const char[] data)
@@ -568,6 +589,7 @@ methodmap Ultrarasmus < CClotBody
 		f_UltraBase[entity] = base;
 		f_UltraYaw[entity] = vecAng[1];
 		f_UltraRiseEnd[entity] = gameTime + ULTRA_RISE_TIME;
+		f_UltraIntroEnd[entity] = 0.0;
 		f_UltraLastThink[entity] = gameTime;
 		i_UltraPhase[entity] = 1;
 		i_UltraHorsemann[entity] = INVALID_ENT_REFERENCE;
@@ -581,10 +603,10 @@ methodmap Ultrarasmus < CClotBody
 		f_UltraSummonEnd[entity] = 0.0;
 		f_UltraNextFake[entity] = 0.0;
 		//Counted from when he's up, kills giving time back don't move it
-		f_UltraNextWheel[entity] = gameTime + ULTRA_RISE_TIME + ULTRA_WHEEL_COOLDOWN;
+		f_UltraNextWheel[entity] = gameTime + ULTRA_RISE_TIME + ULTRA_INTRO_TIME + ULTRA_WHEEL_COOLDOWN;
 		f_UltraWheelResult[entity] = 0.0;
 		i_UltraWheelLast[entity] = -1;
-		Ultrarasmus_ResetAttacks(entity, ULTRA_RISE_TIME);
+		Ultrarasmus_ResetAttacks(entity, ULTRA_RISE_TIME + ULTRA_INTRO_TIME);
 
 		RaidBossActive = EntIndexToEntRef(entity);
 		RaidModeScaling = f_UltraScaling[entity];
@@ -797,6 +819,18 @@ static void Ultrarasmus_ClotThink(int iNPC)
 	}
 
 	SDKCall_SetLocalOrigin(iNPC, f_UltraBase[iNPC]);
+	if(f_UltraIntroEnd[iNPC])
+	{
+		//The timer waits for him to finish talking
+		RaidModeTime += delta;
+		if(f_UltraIntroEnd[iNPC] < gameTime)
+		{
+			f_UltraIntroEnd[iNPC] = 0.0;
+			b_NpcIsInvulnerable[iNPC] = false;
+		}
+		return;
+	}
+
 	Ultrarasmus_SummonedThink(npc);
 	Ultrarasmus_WheelThink(iNPC);
 
@@ -911,7 +945,14 @@ static void Ultrarasmus_Rise(Ultrarasmus npc, float delta)
 		return;
 
 	f_UltraRiseEnd[entity] = 0.0;
-	b_NpcIsInvulnerable[entity] = false;
+	f_UltraIntroEnd[entity] = GetGameTime() + ULTRA_INTRO_TIME;
+	for(int i; i < sizeof(g_UltraIntro); i++)
+	{
+		DataPack pack;
+		CreateDataTimer(g_UltraIntroTime[i], Ultrarasmus_IntroTimer, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteCell(i);
+	}
 	//Swap the stand-in for the real one
 	Ultrarasmus_RemoveRiser(entity);
 	Ultrarasmus_Ghostly(entity);
