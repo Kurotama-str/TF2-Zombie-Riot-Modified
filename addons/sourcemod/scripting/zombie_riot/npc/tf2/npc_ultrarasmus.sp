@@ -40,6 +40,10 @@
 #define ULTRA_STUN_TIME			12.0
 
 #define ULTRA_HALF_WIDTH		150.0	//Of his hitbox
+//A low hitbox on each of his faces, allies can't reach his own middle
+#define ULTRA_BRICK_HALF_WIDE	100.0
+#define ULTRA_BRICK_HALF_DEEP	20.0
+#define ULTRA_BRICK_HEIGHT		60.0
 #define ULTRA_MELEE_RANGE		270.0	//Horizontal, from the edge of his hitbox
 #define ULTRA_MELEE_TOP			1480.0	//Above where he stands, a little over his head
 #define ULTRA_MELEE_KNOCKBACK	900.0
@@ -213,6 +217,13 @@ static const char g_UltraWheelLines[][] =
 
 static int i_UltraSkeletonId;
 static int i_UltraRef = INVALID_ENT_REFERENCE;
+static int i_UltraBrick[4];
+static float f_UltraNextBrick;
+//Per attacker, so one swing or blast never counts twice
+static int i_UltraHitTick[MAXENTITIES];
+static int i_UltraBrickTick[MAXENTITIES];
+static int i_UltraBrickUsed[MAXENTITIES];
+static bool b_UltraForwarding;
 static int i_UltraBeam;
 static int i_UltraHalo;
 static int i_UltraPhase[MAXENTITIES];
@@ -273,6 +284,13 @@ void Ultrarasmus_OnMapStart_NPC()
 	skeleton.Category = Type_Raid;
 	skeleton.Func = SkeletonSummon;
 	i_UltraSkeletonId = NPC_Add(skeleton);
+
+	NPCData brick;
+	strcopy(brick.Name, sizeof(brick.Name), "Ultrarasmus");
+	strcopy(brick.Plugin, sizeof(brick.Plugin), "npc_ultrarasmus_brick");
+	brick.Category = Type_Hidden;
+	brick.Func = BrickSummon;
+	NPC_Add(brick);
 }
 
 static void ClotPrecache()
@@ -440,6 +458,199 @@ static any ClotSummon(int client, float vecPos[3], float vecAng[3], int team, co
 	return Ultrarasmus(vecPos, vecAng, team, data);
 }
 
+static any BrickSummon(int client, float vecPos[3], float vecAng[3], int team)
+{
+	float bounds[3] = {ULTRA_BRICK_HALF_WIDE, ULTRA_BRICK_HALF_DEEP, ULTRA_BRICK_HEIGHT};
+	CClotBody npc = CClotBody(vecPos, vecAng, ULTRA_SKELETON_MODEL, "1.0", "100000000", team, false, false, _, _, bounds);
+
+	int entity = npc.index;
+	SetEntityRenderMode(entity, RENDER_NONE);
+	b_NoHealthbar[entity] = 1;
+	b_BoundingBoxVariant[entity] = BBV_DontAlter;
+	i_NpcWeight[entity] = 999;
+	b_ThisNpcIsImmuneToNuke[entity] = true;
+	b_NoKnockbackFromSources[entity] = true;
+	b_NoGravity[entity] = true;
+	b_DoNotUnStuck[entity] = true;
+	f_NoUnstuckVariousReasons[entity] = FAR_FUTURE;
+	i_npcspawnprotection[entity] = NPC_SPAWNPROT_OFF;
+	b_NpcIgnoresTowerDefense[entity] = true;
+	npc.m_bDissapearOnDeath = true;
+	npc.m_iBleedType = 0;
+	npc.m_iStepNoiseType = 0;
+	npc.m_iNpcStepVariation = 0;
+	npc.m_flSpeed = 0.0;
+
+	func_NPCDeath[entity] = INVALID_FUNCTION;
+	func_NPCThink[entity] = Ultrarasmus_BrickThink;
+	func_NPCOnTakeDamage[entity] = INVALID_FUNCTION;
+
+	//It has no health of its own, so it takes none of the usual damage handling
+	SDKUnhook(entity, SDKHook_OnTakeDamage, NPC_OnTakeDamage);
+	SDKUnhook(entity, SDKHook_OnTakeDamagePost, NPC_OnTakeDamage_Post);
+	SDKHook(entity, SDKHook_OnTakeDamage, Ultrarasmus_BrickDamage);
+
+	b_ThisEntityIgnored[entity] = true;
+	b_NpcIsInvulnerable[entity] = true;
+	return npc;
+}
+
+//Same kind of NPC as him, traces pass through a stationary one
+static void Ultrarasmus_BrickThink(int iNPC)
+{
+	CClotBody npc = view_as<CClotBody>(iNPC);
+	npc.SetVelocity({0.0, 0.0, 0.0});
+	npc.Update();
+}
+
+//Passes hits on to him untouched, so armour and bonuses only count once
+static Action Ultrarasmus_BrickDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	//Map triggers must not hurt him through this
+	bool passOn = Ultrarasmus_Get() != -1 && !b_NpcIsInvulnerable[victim]
+		&& attacker > 0 && (attacker <= MaxClients || (attacker < MAXENTITIES && !b_NpcHasDied[attacker]));
+
+	if(passOn)
+	{
+		//Only one brick counts for the same attacker at once
+		int tick = GetGameTickCount();
+		if(i_UltraBrickTick[attacker] != tick || i_UltraBrickUsed[attacker] == victim)
+		{
+			i_UltraBrickTick[attacker] = tick;
+			i_UltraBrickUsed[attacker] = victim;
+
+			//A frame later, to know whether the same hit also reached him directly
+			DataPack pack = new DataPack();
+			pack.WriteCell(tick);
+			pack.WriteCell(EntIndexToEntRef(attacker));
+			pack.WriteCell(inflictor > 0 ? EntIndexToEntRef(inflictor) : -1);
+			pack.WriteCell(weapon > 0 ? EntIndexToEntRef(weapon) : -1);
+			pack.WriteFloat(damage);
+			pack.WriteCell(damagetype);
+			pack.WriteCell(i_HexCustomDamageTypes[victim]);
+			pack.WriteFloatArray(damageForce, 3);
+			pack.WriteFloatArray(damagePosition, 3);
+			RequestFrame(Ultrarasmus_BrickForward, pack);
+		}
+	}
+
+	damage = 0.0;
+	return Plugin_Handled;
+}
+
+static void Ultrarasmus_BrickForward(DataPack pack)
+{
+	pack.Reset();
+	int tick = pack.ReadCell();
+	int attacker = EntRefToEntIndex(pack.ReadCell());
+	int inflictor = EntRefToEntIndex(pack.ReadCell());
+	int weapon = EntRefToEntIndex(pack.ReadCell());
+	float damage = pack.ReadFloat();
+	int damagetype = pack.ReadCell();
+	int hex = pack.ReadCell();
+	float force[3], pos[3];
+	pack.ReadFloatArray(force, 3);
+	pack.ReadFloatArray(pos, 3);
+	delete pack;
+
+	int boss = Ultrarasmus_Get();
+	if(boss == -1 || attacker <= 0 || !IsValidEntity(attacker) || i_UltraHitTick[attacker] == tick)
+		return;
+
+	//Projectiles may be gone by now
+	if(inflictor <= 0 || !IsValidEntity(inflictor))
+		inflictor = attacker;
+
+	if(weapon <= 0 || !IsValidEntity(weapon))
+		weapon = -1;
+
+	int previous = i_HexCustomDamageTypes[boss];
+	i_HexCustomDamageTypes[boss] = hex;
+	b_UltraForwarding = true;
+	SDKHooks_TakeDamage(boss, inflictor, attacker, damage, damagetype, weapon, force, pos, false);
+	b_UltraForwarding = false;
+	i_HexCustomDamageTypes[boss] = previous;
+}
+
+//Puts a brick on the floor by each of his faces
+static void Ultrarasmus_Bricks(int entity)
+{
+	if(f_UltraNextBrick > GetGameTime())
+		return;
+
+	f_UltraNextBrick = GetGameTime() + 0.2;
+
+	for(int i; i < sizeof(i_UltraBrick); i++)
+	{
+		//Hitboxes can't rotate, so they stay on the map's axes rather than follow his facing
+		int axis = i % 2;
+		float side = i < 2 ? 1.0 : -1.0;
+
+		int brick = EntRefToEntIndex(i_UltraBrick[i]);
+		if(!IsValidEntity(brick) || b_NpcHasDied[brick])
+		{
+			float ang[3], origin[3];
+			origin = f_UltraBase[entity];
+			brick = NPC_CreateByName("npc_ultrarasmus_brick", -1, origin, ang, GetTeam(entity));
+			if(brick == -1)
+				continue;
+
+			i_UltraBrick[i] = EntIndexToEntRef(brick);
+			Ultrarasmus_BrickBounds(brick, axis);
+		}
+
+		float point[3], ground[3];
+		point = f_UltraBase[entity];
+		point[axis] += side * (ULTRA_HALF_WIDTH + ULTRA_BRICK_HALF_DEEP);
+		point[2] += 600.0;
+
+		//The nav stays when the bridges leave, so both it and something solid are needed
+		bool active = !b_NpcIsInvulnerable[entity] && Monoculus_AboveNav(point);
+		if(active)
+		{
+			Monoculus_FindGround(point, ground);
+			SDKCall_SetLocalOrigin(brick, ground);
+		}
+		else
+		{
+			SDKCall_SetLocalOrigin(brick, f_UltraBase[entity]);
+		}
+
+		b_ThisEntityIgnored[brick] = !active;
+		b_NpcIsInvulnerable[brick] = !active;
+	}
+}
+
+//axis is the one pointing away from him, the brick is thin that way
+static void Ultrarasmus_BrickBounds(int brick, int axis)
+{
+	float maxs[3], mins[3];
+	maxs[axis] = ULTRA_BRICK_HALF_DEEP;
+	maxs[1 - axis] = ULTRA_BRICK_HALF_WIDE;
+	maxs[2] = ULTRA_BRICK_HEIGHT;
+	mins[0] = -maxs[0];
+	mins[1] = -maxs[1];
+
+	f3_CustomMinMaxBoundingBox[brick] = maxs;
+	SetEntPropVector(brick, Prop_Data, "m_vecMaxsPreScaled", maxs);
+	SetEntPropVector(brick, Prop_Data, "m_vecMinsPreScaled", mins);
+	view_as<CClotBody>(brick).UpdateCollisionBox();
+	SetEntPropVector(brick, Prop_Data, "m_vecMaxsPreScaled", view_as<float>({1.0, 1.0, 2.0}));
+	SetEntPropVector(brick, Prop_Data, "m_vecMinsPreScaled", view_as<float>({-1.0, -1.0, 0.0}));
+}
+
+static void Ultrarasmus_RemoveBricks()
+{
+	for(int i; i < sizeof(i_UltraBrick); i++)
+	{
+		int brick = EntRefToEntIndex(i_UltraBrick[i]);
+		if(IsValidEntity(brick) && !b_NpcHasDied[brick])
+			SmiteNpcToDeath(brick);
+
+		i_UltraBrick[i] = INVALID_ENT_REFERENCE;
+	}
+}
+
 static any SkeletonSummon(int client, float vecPos[3], float vecAng[3], int team)
 {
 	return UltraSkeleton(vecPos, vecAng, team);
@@ -588,6 +799,9 @@ methodmap Ultrarasmus < CClotBody
 
 		float gameTime = GetGameTime();
 		i_UltraRef = EntIndexToEntRef(entity);
+		for(int i; i < sizeof(i_UltraBrick); i++)
+			i_UltraBrick[i] = INVALID_ENT_REFERENCE;
+		f_UltraNextBrick = 0.0;
 		f_UltraScaling[entity] = Merasmus_WaveScaling(wave);
 		i_UltraWave[entity] = RoundToNearest(wave);
 		f_UltraBase[entity] = base;
@@ -816,6 +1030,8 @@ static void Ultrarasmus_ClotThink(int iNPC)
 	npc.SetVelocity({0.0, 0.0, 0.0});
 	npc.Update();
 
+	Ultrarasmus_Bricks(iNPC);
+
 	if(f_UltraRiseEnd[iNPC])
 	{
 		Ultrarasmus_Rise(npc, delta);
@@ -1038,6 +1254,52 @@ static void Ultrarasmus_Face(Ultrarasmus npc, float delta)
 }
 
 //He is already solid where he rises, so nobody may be standing there once he's up
+static bool Ultrarasmus_InHitbox(int entity, const float pos[3])
+{
+	//A player is 24 wide each way
+	return FloatAbs(pos[0] - f_UltraBase[entity][0]) < ULTRA_HALF_WIDTH + 24.0
+		&& FloatAbs(pos[1] - f_UltraBase[entity][1]) < ULTRA_HALF_WIDTH + 24.0;
+}
+
+//Pushing can't move someone stuck inside him, so they go to the closest nav outside
+static void Ultrarasmus_Unstick(int entity, int client, const float pos[3])
+{
+	float best[3], bestDist = FAR_FUTURE;
+	for(int face; face < 4; face++)
+	{
+		int axis = face % 2;
+		float point[3], spot[3], ground[3];
+		point = pos;
+		point[axis] = f_UltraBase[entity][axis] + (face < 2 ? 1.0 : -1.0) * (ULTRA_HALF_WIDTH + 32.0);
+
+		CNavArea area = TheNavMesh.GetNearestNavArea(point, false, 200.0, false, true);
+		if(area == NULL_AREA)
+			continue;
+
+		area.GetClosestPointOnArea(point, spot);
+		if(Ultrarasmus_InHitbox(entity, spot))
+			continue;
+
+		//The nav stays when the bridges leave, so it needs something solid too
+		if(!Monoculus_FindGround(spot, ground) || spot[2] - ground[2] > 60.0)
+			continue;
+
+		ground[2] += 2.0;
+		if(IsSpaceOccupiedWorldOnly(ground, view_as<float>({-24.0, -24.0, 0.0}), view_as<float>({24.0, 24.0, 82.0}), client))
+			continue;
+
+		float dist = GetVectorDistance(pos, ground, true);
+		if(dist < bestDist)
+		{
+			bestDist = dist;
+			best = ground;
+		}
+	}
+
+	if(bestDist != FAR_FUTURE)
+		TeleportEntity(client, best, NULL_VECTOR, {0.0, 0.0, 0.0});
+}
+
 static void Ultrarasmus_ClearSpot(int entity)
 {
 	for(int client = 1; client <= MaxClients; client++)
@@ -1048,6 +1310,12 @@ static void Ultrarasmus_ClearSpot(int entity)
 
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
+		if(Ultrarasmus_InHitbox(entity, pos))
+		{
+			Ultrarasmus_Unstick(entity, client, pos);
+			continue;
+		}
+
 		float x = pos[0] - f_UltraBase[entity][0];
 		float y = pos[1] - f_UltraBase[entity][1];
 		if(FloatAbs(x) > ULTRA_HALF_WIDTH + ULTRA_RISE_MARGIN || FloatAbs(y) > ULTRA_HALF_WIDTH + ULTRA_RISE_MARGIN)
@@ -1873,6 +2141,10 @@ static Action Ultrarasmus_OnTakeDamage(int victim, int &attacker, int &inflictor
 	if(attacker <= 0)
 		return Plugin_Continue;
 
+	//Direct hits only, the HUD also runs this to preview damage
+	if(!b_UltraForwarding && attacker < MAXENTITIES && !CheckInHud())
+		i_UltraHitTick[attacker] = GetGameTickCount();
+
 	//Armor values below 1.0 never touch true damage, so this is its own multiplier
 	if(damagetype & DMG_TRUEDAMAGE)
 		damage *= 1.05;
@@ -1899,6 +2171,7 @@ static void Ultrarasmus_Defeat(int ref)
 static void Ultrarasmus_NPCDeath(int entity)
 {
 	Ultrarasmus_LaserStop(entity);
+	Ultrarasmus_RemoveBricks();
 	Ultrarasmus npc = view_as<Ultrarasmus>(entity);
 	Ultrarasmus_RemoveRiser(entity);
 	float pos[3];
