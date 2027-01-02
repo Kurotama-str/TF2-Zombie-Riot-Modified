@@ -99,6 +99,7 @@ void Configs_ConfigsExecuted()
 	Store_ConfigSetup();
 	Waves_SetupVote(kv);
 	Waves_SetupMiniBosses(kv);
+	Building_SetupFloors(kv);
 	CheckAprilFools();
 #endif
 #if defined RPG

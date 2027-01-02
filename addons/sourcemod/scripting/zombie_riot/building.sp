@@ -28,6 +28,9 @@ enum struct BuildingInfo
 }
 
 static ArrayList BuildingList;
+static ArrayList BuildFloorNames;
+static int i_OnBuildFloor[MAXENTITIES];
+static int i_BuildFloorFails[MAXENTITIES];
 static Function BuildingFuncSave[MAXENTITIES];
 static float GrabThrottle[MAXENTITIES];
 static int MenuSection[MAXPLAYERS] = {-1, ...};
@@ -214,6 +217,98 @@ void Building_MapStart()
 	PrecacheModel(CLAW_TRAIL_RED);
 	PrecacheDecal(CLAW_TRAIL_RED, true);
 	PrecacheSound(SOUND_HOSE_HEALED);
+	CreateTimer(3.0, Timer_CheckBuildFloors, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// Map entities that buildings may stand on besides the world, listed by name
+void Building_SetupFloors(KeyValues kv)
+{
+	delete BuildFloorNames;
+	BuildFloorNames = new ArrayList(ByteCountToCells(64));
+
+	if(!kv)
+		return;
+
+	kv.Rewind();
+	if(!kv.JumpToKey("BuildFloors") || !kv.GotoFirstSubKey(false))
+		return;
+
+	char name[64];
+	do
+	{
+		kv.GetSectionName(name, sizeof(name));
+		BuildFloorNames.PushString(name);
+	}
+	while(kv.GotoNextKey(false));
+}
+
+static bool IsBuildFloor(int entity)
+{
+	if(entity <= MaxClients || !BuildFloorNames || !BuildFloorNames.Length)
+		return false;
+
+	char name[64];
+	GetEntPropString(entity, Prop_Data, "m_iName", name, sizeof(name));
+	return name[0] && BuildFloorNames.FindString(name) != -1;
+}
+
+public bool TraceRayHitWorldOrBuildFloor(int entity, int contentsMask, any data)
+{
+	return entity == 0 || IsBuildFloor(entity);
+}
+
+public bool TraceRayHitWorldOnlyOrBuildFloor(int entity, int contentsMask, any data)
+{
+	return IsBuildFloor(entity) || TraceRayHitWorldOnly(entity, contentsMask, data);
+}
+
+static void SetOnBuildFloor(int building, int floorEntity)
+{
+	i_OnBuildFloor[building] = IsBuildFloor(floorEntity) ? EntIndexToEntRef(building) : 0;
+	i_BuildFloorFails[building] = 0;
+}
+
+// A listed floor can move away or be disabled, unlike the world
+static Action Timer_CheckBuildFloors(Handle timer)
+{
+	for(int entitycount; entitycount<i_MaxcountBuilding; entitycount++)
+	{
+		int entity = EntRefToEntIndexFast(i_ObjectsBuilding[entitycount]);
+		if(!IsValidEntity(entity) || i_OnBuildFloor[entity] != EntIndexToEntRef(entity))
+			continue;
+
+		// Carried, mounted and stacked buildings do not rest on the floor themselves
+		if(EntRefToEntIndex(Building_BuildingBeingCarried[entity]) > 0 || EntRefToEntIndex(Building_Mounted[entity]) > 0 || EntRefToEntIndex(i_IDependOnThisBuilding[entity]) > 0)
+		{
+			i_BuildFloorFails[entity] = 0;
+			continue;
+		}
+
+		float pos[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		pos[2] += f3_CustomMinMaxBoundingBoxMinExtra[entity][2] + 10.0;
+
+		Handle trace = TR_TraceRayFilterEx(pos, view_as<float>({90.0, 0.0, 0.0}), MASK_ALL, RayType_Infinite, TraceRayHitWorldOrBuildFloor);
+		bool supported = TR_DidHit(trace);
+		if(supported)
+		{
+			float endPos[3];
+			TR_GetEndPosition(endPos, trace);
+			supported = GetVectorDistance(pos, endPos) <= 60.0;
+		}
+		delete trace;
+
+		if(supported)
+		{
+			i_BuildFloorFails[entity] = 0;
+		}
+		else if(++i_BuildFloorFails[entity] >= 3)
+		{
+			i_OnBuildFloor[entity] = 0;
+			DestroyBuildingDo(entity);
+		}
+	}
+	return Plugin_Continue;
 }
 
 void Building_ClientDisconnect(int client)
@@ -1472,8 +1567,9 @@ bool Building_IsValidGroundFloor(int client, int buildingindx, float VecBottom[3
 	float VecCheckBottom[3];
 	VecCheckBottom = VecBottom;
 	Handle hTrace;
-	hTrace = TR_TraceRayFilterEx(VecCheckBottom, m_vecLookdown, ( MASK_ALL ), RayType_Infinite, HitOnlyWorld, client);	
+	hTrace = TR_TraceRayFilterEx(VecCheckBottom, m_vecLookdown, ( MASK_ALL ), RayType_Infinite, TraceRayHitWorldOrBuildFloor, client);	
 	TR_GetEndPosition(VecCheckBottom, hTrace);
+	int floorEntity = TR_GetEntityIndex(hTrace);
 	delete hTrace;
 	float Distance = GetVectorDistance(VecCheckBottom, VecBottom);
 	if(Distance > 60.0)
@@ -1484,6 +1580,7 @@ bool Building_IsValidGroundFloor(int client, int buildingindx, float VecBottom[3
 		return false;
 	}
 	VecBottom = VecCheckBottom;
+	SetOnBuildFloor(buildingindx, floorEntity);
 	
 	return true;
 }
@@ -1616,7 +1713,12 @@ void IsBuildingNotFloating(int building)
 	float endPos2[3];
 	GetEntPropVector(building, Prop_Data, "m_vecAbsOrigin", endPos2);
 
-	if(!IsSpaceOccupiedWorldOnly(endPos2, m_vecMins, m_vecMaxs, building))
+	int occupiedBy;
+	if(IsSpaceOccupiedWorldOnly(endPos2, m_vecMins, m_vecMaxs, building, occupiedBy))
+	{
+		SetOnBuildFloor(building, occupiedBy);
+	}
+	else
 	{
 
 		float endPos4[3];
@@ -1635,7 +1737,7 @@ void IsBuildingNotFloating(int building)
 		
 		m_vecMaxs = view_as<float>( { 20.0, 20.0, 20.0 } );
 		m_vecMins = view_as<float>( { -20.0, -20.0, 0.0 } );
-		hTrace = TR_TraceHullFilterEx(endPos2, endPos3, m_vecMins, m_vecMaxs, MASK_PLAYERSOLID, TraceRayHitWorldOnly, building);
+		hTrace = TR_TraceHullFilterEx(endPos2, endPos3, m_vecMins, m_vecMaxs, MASK_PLAYERSOLID, TraceRayHitWorldOnlyOrBuildFloor, building);
 		
 		int target_hit = TR_GetEntityIndex(hTrace);	
 		if(target_hit > -1)
@@ -1655,6 +1757,7 @@ void IsBuildingNotFloating(int building)
 				endPos2[2] -= f3_CustomMinMaxBoundingBoxMinExtra[building][2];
 			}
 			TeleportEntity(building, endPos2, NULL_VECTOR, NULL_VECTOR);
+			SetOnBuildFloor(building, target_hit);
 			//we hit something
 		}
 		else
