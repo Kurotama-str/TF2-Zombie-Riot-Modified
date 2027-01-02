@@ -31,13 +31,16 @@
 #define ULTRA_HUD_HEIGHT		1400.0
 #define ULTRA_RISE_TIME			8.0
 #define ULTRA_INTRO_TIME		7.5		//Talking once up, still invulnerable
+#define ULTRA_RISE_MARGIN		60.0	//Players are pushed this far clear of his hitbox while he rises
+#define ULTRA_RISE_PUSH			450.0
 #define ULTRA_RISE_DEPTH		3450.0	//His head starts just under the bottom of the skybox
 #define ULTRA_TURN_SPEED		90.0	//Degrees per second
 
 #define ULTRA_BRIDGE_TIME		10.0		//Then the bridges take 5 more to leave
 #define ULTRA_STUN_TIME			12.0
 
-#define ULTRA_MELEE_RANGE		220.0	//Horizontal, only reached by landing on him
+#define ULTRA_HALF_WIDTH		150.0	//Of his hitbox
+#define ULTRA_MELEE_RANGE		270.0	//Horizontal, from the edge of his hitbox
 #define ULTRA_MELEE_TOP			1480.0	//Above where he stands, a little over his head
 #define ULTRA_MELEE_KNOCKBACK	900.0
 #define ULTRA_ZAP_RANGE			850.0	//Horizontal, about the closest part of the permanent bridges
@@ -509,7 +512,7 @@ methodmap Ultrarasmus < CClotBody
 {
 	public Ultrarasmus(float vecPos[3], float vecAng[3], int ally, const char[] data)
 	{
-		float bounds[3] = {150.0, 150.0, 1400.0};
+		float bounds[3] = {ULTRA_HALF_WIDTH, ULTRA_HALF_WIDTH, 1400.0};
 		Ultrarasmus npc = view_as<Ultrarasmus>(CClotBody(vecPos, vecAng, ULTRA_MODEL, "1.0", "15000000", ally, false, true, .CustomThreeDimensions = bounds));
 
 		int entity = npc.index;
@@ -942,6 +945,8 @@ static void Ultrarasmus_Rise(Ultrarasmus npc, float delta)
 	//The timer waits for him
 	RaidModeTime += delta;
 
+	Ultrarasmus_ClearSpot(entity);
+
 	if(left > 0.0)
 		return;
 
@@ -1032,6 +1037,37 @@ static void Ultrarasmus_Face(Ultrarasmus npc, float delta)
 		Ultrarasmus_TurnTo(npc, point, delta);
 }
 
+//He is already solid where he rises, so nobody may be standing there once he's up
+static void Ultrarasmus_ClearSpot(int entity)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		//Downed players too, they can get stuck just the same
+		if(!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+			continue;
+
+		float pos[3];
+		GetClientAbsOrigin(client, pos);
+		float x = pos[0] - f_UltraBase[entity][0];
+		float y = pos[1] - f_UltraBase[entity][1];
+		if(FloatAbs(x) > ULTRA_HALF_WIDTH + ULTRA_RISE_MARGIN || FloatAbs(y) > ULTRA_HALF_WIDTH + ULTRA_RISE_MARGIN)
+			continue;
+
+		float length = SquareRoot(x * x + y * y);
+		if(length < 1.0)
+		{
+			x = 1.0;
+			length = 1.0;
+		}
+
+		float velocity[3];
+		velocity[0] = x / length * ULTRA_RISE_PUSH;
+		velocity[1] = y / length * ULTRA_RISE_PUSH;
+		velocity[2] = 300.0;	//Enough to leave the ground
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
+	}
+}
+
 static float Ultrarasmus_FlatDistance(int entity, int client)
 {
 	float pos[3];
@@ -1051,11 +1087,17 @@ static void Ultrarasmus_Melee(Ultrarasmus npc)
 	bool hit;
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		if(!Monoculus_ValidPlayer(client) || Ultrarasmus_FlatDistance(entity, client) > ULTRA_MELEE_RANGE)
+		if(!Monoculus_ValidPlayer(client))
 			continue;
 
 		float pos[3];
 		GetClientAbsOrigin(client, pos);
+		//His hitbox is square, so a radius from his middle would leave the corners safe
+		float x = fmax(FloatAbs(pos[0] - f_UltraBase[entity][0]) - ULTRA_HALF_WIDTH, 0.0);
+		float y = fmax(FloatAbs(pos[1] - f_UltraBase[entity][1]) - ULTRA_HALF_WIDTH, 0.0);
+		if(x * x + y * y > ULTRA_MELEE_RANGE * ULTRA_MELEE_RANGE)
+			continue;
+
 		if(pos[2] < f_UltraBase[entity][2] + 400.0 || pos[2] > f_UltraBase[entity][2] + ULTRA_MELEE_TOP)
 			continue;
 
